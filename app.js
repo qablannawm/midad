@@ -1,0 +1,248 @@
+// مداد السيرة — منطق التطبيق
+const C = window.MIDAD_CONFIG || {};
+const DEMO = !C.url || !C.key;
+let sb = null;
+if (!DEMO) {
+  const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+  sb = createClient(C.url, C.key);
+}
+
+const $ = id => document.getElementById(id);
+const AR = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const PARTS = ["قبل النبي ﷺ", "الطفولة والشباب", "البعثة ومكة", "الطريق إلى المدينة", "المدينة وبدر", "سنوات الابتلاء", "الفتح", "السنوات الأخيرة"];
+const SRC = { ih: "ابن هشام", sh: "صحيح", po: "شعر", cx: "سياق" };
+
+// الحالة المحفوظة على جهاز المستخدم
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("midad:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("midad:" + k, JSON.stringify(v)); } catch {} }
+};
+let mode = store.get("mode", "adult");          // adult | kids
+let fs = store.get("fs", 18);
+let EPS = store.get("eps", []);                  // قائمة الحلقات
+let admin = false;
+
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 2200); }
+
+// ===== البيانات =====
+let seed = null;
+async function loadSeed() { if (!seed) seed = await (await fetch("seed/episodes.json")).json(); return seed; }
+
+async function fetchEpisodes() {
+  try {
+    if (DEMO) {
+      const s = await loadSeed();
+      EPS = s.episodes.map((e, i) => ({ ...e, published: i < 3 }));   // في التجربة: أول ٣ حلقات مفتوحة
+    } else {
+      const { data, error } = await sb.from("episodes").select("*").order("ord");
+      if (error) throw error;
+      EPS = data;
+    }
+    store.set("eps", EPS);
+  } catch (e) { if (!EPS.length) throw e; }
+}
+
+async function fetchBeats(id) {
+  const key = "beats:" + id;
+  try {
+    let rows;
+    if (DEMO) rows = (await loadSeed()).beats.filter(b => b.episode_id === id);
+    else {
+      const cols = admin ? "*" : "episode_id,idx,icon,src,title,body,quote,ref,words,age,kid_title,kid_body,kid_image";
+      const { data, error } = await sb.from("beats").select(cols).eq("episode_id", id).order("idx");
+      if (error) throw error;
+      rows = data;
+    }
+    store.set(key, rows);
+    return rows;
+  } catch { return store.get(key, []); }
+}
+
+// ===== الواجهة =====
+function setMode(m) {
+  mode = m; store.set("mode", m);
+  document.body.classList.toggle("kids", m === "kids");
+  $("mA").classList.toggle("on", m === "adult"); $("mK").classList.toggle("on", m === "kids");
+  route();
+}
+function setFs(v) { fs = v; store.set("fs", v); document.documentElement.style.setProperty("--fs", v + "px"); }
+
+const icon = n => `<svg aria-hidden="true"><use href="#i-${esc(n || "book")}"/></svg>`;
+const paras = t => esc(t).split("\n").map(l => l.trim() === "⸻" ? "<hr>" : l.trim() ? `<p>${l}</p>` : "").join("");
+
+function renderHome() {
+  const last = store.get("last", null);
+  const lastEp = last && EPS.find(e => e.id === last.id && e.published);
+  let h = "";
+  if (lastEp) h += `<button class="ep cont" data-ep="${lastEp.id}" data-b="${last.b}"><span class="n">▶</span><span><b>تابع من حيث توقفت</b><small>${esc(lastEp.title)}</small></span></button>`;
+  if (admin) h += `<div class="adm"><b>لوحة التحكم</b> · مسجّل كمشرف<div class="row"><button class="btn" id="imp" type="button">استيراد المحتوى من seed</button><button class="btn" id="out" type="button">خروج</button></div></div>`;
+  let part = -1, num = 0;
+  for (const e of EPS) {
+    if (e.part !== part) { part = e.part; h += `<div class="part">${esc(PARTS[part] || "")}</div>`; }
+    if (!e.optional) num++;
+    const open = e.published || admin;
+    const kidsNote = mode === "kids" && e.published && !e.kids_ready ? "للكبار الآن" : "";
+    const label = e.optional ? "إضافية" : AR(num);
+    h += `<button class="ep ${open ? "" : "locked"}" ${open ? `data-ep="${e.id}"` : "disabled"} type="button">
+      <span class="n">${e.optional ? "＋" : label}</span>
+      <span><b>${esc(e.title)}</b><small>${open ? esc(e.when_txt) : "🔒 تُفتح مع نزول الحلقة"}</small></span>
+      <span class="tag">${admin && !e.published ? "مسودة" : kidsNote}</span></button>`;
+  }
+  $("app").innerHTML = h;
+}
+
+async function renderEpisode(id, focus) {
+  const e = EPS.find(x => x.id === id);
+  if (!e || !(e.published || admin)) { location.hash = ""; return; }
+  $("app").innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
+  const beats = await fetchBeats(id);
+  const kids = mode === "kids";
+  const list = kids ? beats.filter(b => b.kid_body || admin) : beats;
+  let h = `<button class="back" id="bk" type="button">→ كل الحلقات</button>
+  <h2 class="eh">${esc(e.title)}</h2><div class="when">${esc(e.when_txt)}</div>
+  ${kids ? "" : `<p class="hook">${esc(e.hook)}</p>`}
+  <div class="acts">${/^https:\/\//.test(e.yt || "") ? `<a class="btn yt" href="${esc(e.yt)}" target="_blank" rel="noopener">▶ شاهد الحلقة</a>` : ""}</div>`;
+  if (admin) h += `<div class="adm"><b>إعدادات الحلقة</b>
+    <div class="row"><button class="btn ${e.published ? "on" : ""}" id="pub" type="button">${e.published ? "✓ منشورة" : "انشر الحلقة"}</button>
+    <button class="btn ${e.kids_ready ? "on" : ""}" id="kr" type="button">${e.kids_ready ? "✓ نسخة الأطفال جاهزة" : "نسخة الأطفال غير جاهزة"}</button></div>
+    <label>رابط يوتيوب</label><input id="yt" type="url" value="${esc(e.yt)}"><div class="row"><button class="btn" id="ytS" type="button">حفظ الرابط</button></div></div>`;
+  if (kids && !list.length) h += `<div class="empty"><div class="lock">🌙</div>نسخة الأطفال لهذه الحلقة قادمة قريباً</div>`;
+  h += list.map(b => beatHTML(b, kids)).join("");
+  $("app").innerHTML = h;
+  store.set("last", { id, b: focus ?? 0 });
+  if (focus != null) { const d = document.querySelector(`[data-i="${focus}"]`); if (d) { d.open = true; d.scrollIntoView({ block: "start" }); } }
+  else scrollTo(0, 0);
+}
+
+function beatHTML(b, kids) {
+  const title = kids ? (b.kid_title || b.title) : b.title;
+  let body;
+  if (kids) {
+    body = (b.kid_image ? `<img class="kimg" src="${esc(b.kid_image)}" alt="" loading="lazy">` : `<div class="kph">${icon(b.icon)}</div>`) + paras(b.kid_body);
+  } else {
+    body = paras(b.body) +
+      (b.quote ? `<div class="q">«${esc(b.quote)}»</div>` : "") +
+      (b.ref ? `<div class="ref">${esc(b.ref)}</div>` : "") +
+      (b.words && b.words.length ? `<div class="words"><h4>كلمات من القصة</h4>${b.words.map(w => `<div><b>${esc(w[0])}</b>: ${esc(w[1])}</div>`).join("")}</div>` : "");
+  }
+  const chips = kids ? "" : `<div class="chips">${b.src && b.src !== "cx" ? `<span class="chip s-${esc(b.src)}">${SRC[b.src] || ""}</span>` : ""}${b.age ? `<span class="chip">${esc(b.age)}</span>` : ""}</div>`;
+  const ed = admin ? `<div class="adm"><button class="btn" type="button" data-edit="${b.idx}">✎ تعديل هذا الموضوع</button><div class="edbox" id="ed${b.idx}"></div></div>` : "";
+  return `<details class="beat" data-i="${b.idx}"><summary class="bs"><span class="ico">${icon(b.icon)}</span><span class="bt"><h3>${esc(title)}</h3>${chips}</span><span class="chev">⌄</span></summary><div class="body">${body}${ed}</div></details>`;
+}
+
+function editorHTML(b) {
+  return `<label>العنوان (كبار)</label><input data-f="title" value="${esc(b.title)}">
+  <label>النص (كبار)</label><textarea data-f="body">${esc(b.body)}</textarea>
+  <label>عنوان الأطفال</label><input data-f="kid_title" value="${esc(b.kid_title)}">
+  <label>نص الأطفال</label><textarea data-f="kid_body">${esc(b.kid_body)}</textarea>
+  <label>وصف الصورة (للتوليد)</label><textarea data-f="kid_prompt" style="min-height:60px">${esc(b.kid_prompt)}</textarea>
+  <label>صورة الأطفال (اسم الملف داخل مجلد img في GitHub، مثل img/e1-0.webp)</label><input data-f="kid_image" value="${esc(b.kid_image)}" dir="ltr">${b.kid_image ? `<img class="kimg" src="${esc(b.kid_image)}" alt="">` : ""}
+  <div class="row"><button class="btn on" type="button" data-save="${b.idx}">حفظ</button></div>`;
+}
+
+// ===== التنقّل =====
+function route() {
+  const [id, b] = location.hash.slice(1).split(":");
+  if (id === "admin") return renderLogin();
+  if (id) renderEpisode(id, b != null && b !== "" ? +b : null); else renderHome();
+}
+function renderLogin() {
+  if (DEMO) { $("app").innerHTML = `<p class="empty">لوحة التحكم تحتاج ربط Supabase في config.js</p>`; return; }
+  if (admin) { location.hash = ""; return; }
+  $("app").innerHTML = `<div class="adm"><b>دخول المشرف</b>
+  <label>البريد</label><input id="em" type="email" autocomplete="username">
+  <label>كلمة المرور</label><input id="pw" type="password" autocomplete="current-password">
+  <div class="row"><button class="btn on" id="lg" type="button">دخول</button></div></div>`;
+}
+
+async function checkAdmin() {
+  if (DEMO) return;
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { admin = false; return; }
+  const { data } = await sb.from("admins").select("uid").eq("uid", session.user.id).maybeSingle();
+  admin = !!data;
+}
+
+// ===== الأحداث =====
+document.addEventListener("click", async ev => {
+  const t = ev.target;
+  const ep = t.closest("[data-ep]");
+  if (ep) { location.hash = ep.dataset.ep + (ep.dataset.b ? ":" + ep.dataset.b : ""); return; }
+  if (t.closest("#home") || t.closest("#bk")) { location.hash = ""; return; }
+  if (t.closest("#mA")) return setMode("adult");
+  if (t.closest("#mK")) return setMode("kids");
+  if (t.closest("#fs")) { setFs(fs >= 24 ? 16 : fs + 2); toast("حجم الخط " + AR(fs)); return; }
+
+  // المشرف
+  if (t.closest("#lg")) {
+    const { error } = await sb.auth.signInWithPassword({ email: $("em").value.trim(), password: $("pw").value });
+    if (error) return toast("تعذّر الدخول");
+    await checkAdmin(); toast(admin ? "أهلاً بك" : "هذا الحساب ليس مشرفاً");
+    await fetchEpisodes(); location.hash = ""; route(); return;
+  }
+  if (t.closest("#out")) { await sb.auth.signOut(); admin = false; await fetchEpisodes(); renderHome(); return; }
+  if (t.closest("#imp")) return importSeed();
+  const id = location.hash.slice(1).split(":")[0];
+  if (t.closest("#pub") || t.closest("#kr")) {
+    const e = EPS.find(x => x.id === id);
+    const patch = t.closest("#pub") ? { published: !e.published, published_at: !e.published ? new Date().toISOString() : e.published_at } : { kids_ready: !e.kids_ready };
+    const { error } = await sb.from("episodes").update(patch).eq("id", id);
+    if (error) return toast("لم يُحفظ");
+    Object.assign(e, patch); store.set("eps", EPS); toast("تم"); renderEpisode(id); return;
+  }
+  if (t.closest("#ytS")) {
+    const u = $("yt").value.trim();
+    if (u && !/^https:\/\//.test(u)) return toast("الرابط يبدأ بـ https://");
+    const { error } = await sb.from("episodes").update({ yt: u }).eq("id", id);
+    if (error) return toast("لم يُحفظ");
+    EPS.find(x => x.id === id).yt = u; toast("تم"); return;
+  }
+  const edb = t.closest("[data-edit]");
+  if (edb) {
+    const box = $("ed" + edb.dataset.edit);
+    if (box.innerHTML) { box.innerHTML = ""; return; }
+    const b = store.get("beats:" + id, []).find(x => x.idx === +edb.dataset.edit);
+    box.innerHTML = editorHTML(b); return;
+  }
+  const sv = t.closest("[data-save]");
+  if (sv) {
+    const idx = +sv.dataset.save, box = $("ed" + idx), patch = { updated_at: new Date().toISOString() };
+    box.querySelectorAll("[data-f]").forEach(f => patch[f.dataset.f] = f.value);
+    const { error } = await sb.from("beats").update(patch).eq("episode_id", id).eq("idx", idx);
+    if (error) return toast("لم يُحفظ");
+    toast("حُفظ، وظهر للمتابعين"); renderEpisode(id, idx);
+  }
+});
+
+// تذكّر آخر موضوع فُتح
+document.addEventListener("toggle", ev => {
+  const d = ev.target; if (!d.matches || !d.matches("details.beat") || !d.open) return;
+  const id = location.hash.slice(1).split(":")[0]; store.set("last", { id, b: +d.dataset.i });
+}, true);
+
+async function importSeed() {
+  if (!confirm("سيُستبدل كل المحتوى في قاعدة البيانات بمحتوى seed. متأكد؟")) return;
+  const s = await loadSeed();
+  toast("جارٍ الاستيراد…");
+  // نحافظ على حالة النشر الموجودة
+  const cur = Object.fromEntries(EPS.map(e => [e.id, e]));
+  const eps = s.episodes.map(e => ({ ...e, published: cur[e.id]?.published ?? false, yt: cur[e.id]?.yt || e.yt }));
+  let { error } = await sb.from("episodes").upsert(eps);
+  if (error) return toast("خطأ: " + error.message);
+  for (let i = 0; i < s.beats.length; i += 50) {
+    ({ error } = await sb.from("beats").upsert(s.beats.slice(i, i + 50)));
+    if (error) return toast("خطأ: " + error.message);
+  }
+  await fetchEpisodes(); renderHome(); toast("تم استيراد " + AR(s.beats.length) + " موضوعاً");
+}
+
+// ===== البداية =====
+addEventListener("hashchange", route);
+if (DEMO) $("demo").innerHTML = `<div class="demo">وضع التجربة: البيانات من الملف المحلي</div>`;
+setFs(fs);
+document.body.classList.toggle("kids", mode === "kids");
+$("mA").classList.toggle("on", mode === "adult"); $("mK").classList.toggle("on", mode === "kids");
+try { await checkAdmin(); await fetchEpisodes(); } catch { $("app").innerHTML = `<p class="empty">تعذّر الاتصال. تأكد من الإنترنت.</p>`; }
+route();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
