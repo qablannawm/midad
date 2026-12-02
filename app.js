@@ -19,7 +19,7 @@ const store = {
   set(k, v) { try { localStorage.setItem("midad:" + k, JSON.stringify(v)); } catch {} }
 };
 let mode = store.get("mode", "adult");          // adult | kids
-let fs = store.get("fs", 18);
+let fs = store.get("fs2", 21);
 let EPS = store.get("eps", []);                  // قائمة الحلقات
 let admin = false;
 
@@ -66,31 +66,34 @@ function setMode(m) {
   $("mA").classList.toggle("on", m === "adult"); $("mK").classList.toggle("on", m === "kids");
   route();
 }
-function setFs(v) { fs = v; store.set("fs", v); document.documentElement.style.setProperty("--fs", v + "px"); }
+function setFs(v) { fs = v; store.set("fs2", v); document.documentElement.style.setProperty("--fs", v + "px"); }
 
 const icon = n => `<svg aria-hidden="true"><use href="#i-${esc(n || "book")}"/></svg>`;
 const paras = t => esc(t).split("\n").map(l => l.trim() === "⸻" ? "<hr>" : l.trim() ? `<p>${l}</p>` : "").join("");
 
+const ageChip = e => e.age_a == null ? "" : e.age_a < 0 ? "قبل<br>المولد" : e.age_a === 0 ? "المولد" : `<b>${AR(e.age_a)}</b>سنة`;
+const cover = e => `img/${e.id}-cover.webp`;
 function renderHome() {
   const last = store.get("last", null);
   const lastEp = last && EPS.find(e => e.id === last.id && e.published);
   let h = "";
-  if (lastEp) h += `<button class="ep cont" data-ep="${lastEp.id}" data-b="${last.b}"><span class="n">▶</span><span><b>تابع من حيث توقفت</b><small>${esc(lastEp.title)}</small></span></button>`;
+  if (lastEp) h += `<button class="cont" data-ep="${lastEp.id}" data-b="${last.b}" type="button"><span class="n">▶</span><span><b>تابع من حيث توقفت</b><small>${esc(lastEp.title)}</small></span></button>`;
   h += pushBox();
   if (admin) h += `<div class="adm"><b>لوحة التحكم</b> · مسجّل كمشرف<div class="row"><button class="btn" id="imp" type="button">استيراد المحتوى من seed</button><button class="btn" id="out" type="button">خروج</button></div></div>`;
+  h += `<div class="life">`;
   let part = -1, num = 0;
   for (const e of EPS) {
     if (e.part !== part) { part = e.part; h += `<div class="part">${esc(PARTS[part] || "")}</div>`; }
     if (!e.optional) num++;
     const open = e.published || admin;
-    const kidsNote = mode === "kids" && e.published && !e.kids_ready ? "للكبار الآن" : "";
-    const label = e.optional ? "إضافية" : AR(num);
-    h += `<button class="ep ${open ? "" : "locked"}" ${open ? `data-ep="${e.id}"` : "disabled"} type="button">
-      <span class="n">${e.optional ? "＋" : label}</span>
-      <span><b>${esc(e.title)}</b><small>${open ? esc(e.when_txt) : "🔒 تُفتح مع نزول الحلقة"}</small></span>
-      <span class="tag">${admin && !e.published ? "مسودة" : kidsNote}</span></button>`;
+    const tag = admin && !e.published ? "مسودة" : mode === "kids" && e.published && !e.kids_ready ? "للكبار الآن" : "";
+    h += `<button class="card ${open ? "" : "locked"} ${e.optional ? "opt" : ""}" ${open ? `data-ep="${e.id}"` : "disabled"} type="button">
+      <span class="age">${ageChip(e)}</span>
+      <span class="cimg">${open ? `<img src="${cover(e)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<span class="ph">${open ? "" : "🔒"}</span></span>
+      <span class="ctx"><b>${e.optional ? "حلقة إضافية" : "الحلقة " + AR(num)} · ${esc(e.title)}</b>
+      <small>${open ? esc(e.when_txt) : "تُفتح مع نزول الحلقة"}</small>${tag ? `<em>${tag}</em>` : ""}</span></button>`;
   }
-  $("app").innerHTML = h;
+  $("app").innerHTML = h + `</div>`;
 }
 
 async function renderEpisode(id, focus) {
@@ -110,11 +113,31 @@ async function renderEpisode(id, focus) {
     <button class="btn ${e.kids_ready ? "on" : ""}" id="kr" type="button">${e.kids_ready ? "✓ نسخة الأطفال جاهزة" : "نسخة الأطفال غير جاهزة"}</button></div>
     <label>رابط يوتيوب</label><input id="yt" type="url" value="${esc(e.yt)}"><div class="row"><button class="btn" id="ytS" type="button">حفظ الرابط</button></div></div>`;
   if (kids && !list.length) h += `<div class="empty"><div class="lock">🌙</div>نسخة الأطفال لهذه الحلقة قادمة قريباً</div>`;
-  h += list.map(b => beatHTML(b, kids)).join("");
+  if (kids && list.length) h += kidsPager(list);
+  else h += list.map(b => beatHTML(b, kids)).join("");
   $("app").innerHTML = h;
+  if (kids) bindPager();
   store.set("last", { id, b: focus ?? 0 });
-  if (focus != null) { const d = document.querySelector(`[data-i="${focus}"]`); if (d) { d.open = true; d.scrollIntoView({ block: "start" }); } }
+  if (focus != null) { const d = document.querySelector(`[data-i="${focus}"]`); if (d) { if (d.tagName === "DETAILS") { d.open = true; d.scrollIntoView({ block: "start" }); } else d.scrollIntoView({ block: "nearest", inline: "start" }); } }
   else scrollTo(0, 0);
+}
+
+function kidsPager(list) {
+  return `<div class="book" id="book">${list.map((b, i) => `<section class="page" data-i="${b.idx}">
+    ${b.kid_image ? `<img class="kimg" src="${esc(b.kid_image)}" alt="" loading="${i < 2 ? "eager" : "lazy"}">` : `<div class="kph">${icon(b.icon)}</div>`}
+    <h3>${esc(b.kid_title || b.title)}</h3><div class="body">${paras(b.kid_body)}</div>
+    ${admin ? `<div class="adm"><button class="btn" type="button" data-edit="${b.idx}">✎ تعديل</button><div class="edbox" id="ed${b.idx}"></div></div>` : ""}
+  </section>`).join("")}</div>
+  <div class="pnav"><button class="btn" id="pv" type="button" aria-label="السابق">→ السابق</button><span class="dots" id="dots">${list.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</span><button class="btn" id="nx" type="button" aria-label="التالي">التالي ←</button></div>`;
+}
+function bindPager() {
+  const bk = $("book"); if (!bk) return;
+  const pages = [...bk.children], dots = [...$("dots").children];
+  const cur = () => Math.round(Math.abs(bk.scrollLeft) / bk.clientWidth);
+  const rtl = getComputedStyle(bk).direction === "rtl";
+  const go = i => { i = Math.max(0, Math.min(pages.length - 1, i)); bk.scrollTo({ left: (rtl ? -1 : 1) * i * bk.clientWidth, behavior: "smooth" }); scrollTo({ top: bk.offsetTop - 70, behavior: "smooth" }); };
+  bk.addEventListener("scroll", () => { const i = cur(); dots.forEach((d, k) => d.classList.toggle("on", k === i)); const id = location.hash.slice(1).split(":")[0]; store.set("last", { id, b: +pages[i].dataset.i }); }, { passive: true });
+  $("nx").onclick = () => go(cur() + 1); $("pv").onclick = () => go(cur() - 1);
 }
 
 function beatHTML(b, kids) {
@@ -174,7 +197,7 @@ document.addEventListener("click", async ev => {
   if (t.closest("#home") || t.closest("#bk")) { location.hash = ""; return; }
   if (t.closest("#mA")) return setMode("adult");
   if (t.closest("#mK")) return setMode("kids");
-  if (t.closest("#fs")) { setFs(fs >= 24 ? 16 : fs + 2); toast("حجم الخط " + AR(fs)); return; }
+  if (t.closest("#fs")) { setFs(fs >= 27 ? 19 : fs + 2); toast("حجم الخط " + AR(fs)); return; }
 
   // المشرف
   if (t.closest("#lg")) {
@@ -255,10 +278,10 @@ const standalone = matchMedia("(display-mode: standalone)").matches || navigator
 function pushBox() {
   if (!C.firebase || !C.vapidKey || store.get("push", false)) return "";
   if (isIOS && !standalone)
-    return `<div class="ep" style="cursor:default"><span class="n">🔔</span><span><b>تبي تنبيه بكل حلقة جديدة؟</b><small>اضغط زر المشاركة ⬆️ في Safari، ثم «إضافة إلى الشاشة الرئيسية»، وافتح التطبيق من هناك.</small></span></div>`;
+    return `<div class="cont" style="cursor:default"><span class="n">🔔</span><span><b>أتودّ أن يصلك تنبيه بكل حلقة جديدة؟</b><small>اضغط زر المشاركة ⬆️ في Safari، ثم «إضافة إلى الشاشة الرئيسية»، وافتح التطبيق من هناك.</small></span></div>`;
   if (!("Notification" in window) || !("serviceWorker" in navigator)) return "";
   if (Notification.permission === "denied") return "";
-  return `<button class="ep cont" id="push" type="button"><span class="n">🔔</span><span><b>نبّهني بكل حلقة جديدة</b><small>تنبيه واحد فقط عند نزول كل حلقة</small></span></button>`;
+  return `<button class="cont" id="push" type="button"><span class="n">🔔</span><span><b>نبّهني بكل حلقة جديدة</b><small>تنبيه واحد فقط عند نزول كل حلقة</small></span></button>`;
 }
 async function enablePush() {
   try {

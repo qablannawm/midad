@@ -11,32 +11,46 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="مداد السيرة">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Markazi+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#F4EDE0;--ink:#1B1A2E;--soft:#6b6478;--gold:#8a6d2e;--terra:#B5533F;--ok:#3f7a5a;--panel:#EAE1CF;--line:#d9ccb2;--fs:18px}
-@media (prefers-color-scheme:dark){:root{--bg:#1B1A2E;--ink:#F1EADB;--soft:#a9a3b8;--gold:#C9B27C;--panel:#26253d;--line:#3a3856}}
+:root{--bg:#F4EDE0;--ink:#1B1A2E;--soft:#6b6478;--gold:#8a6d2e;--terra:#B5533F;--ok:#3f7a5a;--panel:#EAE1CF;--line:#d9ccb2;--fs:21px}
 body.kids{--bg:#FFF6E6;--ink:#2b2340;--gold:#c0761a;--panel:#FFE8C2;--line:#f3d39a;--terra:#e06b4f}
 *{box-sizing:border-box}html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:400 16px/1.7 "IBM Plex Sans Arabic",system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+body{background:var(--bg);color:var(--ink);font:400 19px/1.6 "Markazi Text",serif;padding-bottom:env(safe-area-inset-bottom)}
 button,input,textarea{font:inherit;color:inherit}
 header{position:sticky;top:0;z-index:5;background:#1B1A2E;color:#F1EADB;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
-header h1{font:700 22px/1 Amiri,serif;margin:0;flex:1;color:#C9B27C;cursor:pointer}
+header h1{font:700 22px/1 "Markazi Text",serif;margin:0;flex:1;color:#C9B27C;cursor:pointer}
 .seg{display:flex;background:#2e2c4a;border-radius:999px;padding:3px}
 .seg button{border:0;background:none;color:#cfc8de;padding:6px 12px;border-radius:999px;font-size:14px;cursor:pointer}
 .seg button.on{background:#C9B27C;color:#1B1A2E;font-weight:700}
 .ib{border:0;background:#2e2c4a;color:#F1EADB;width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:14px}
 main{max-width:720px;margin:0 auto;padding:16px}
-.part{font:700 15px/1.4 "IBM Plex Sans Arabic";color:var(--gold);margin:22px 4px 8px}
-.ep{display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;cursor:pointer}
-.ep .n{width:34px;height:34px;border-radius:50%;background:var(--gold);color:var(--bg);display:grid;place-items:center;font-weight:700;flex:none}
-.ep b{display:block;font-size:16px}.ep small{color:var(--soft);font-size:13px}
-.ep.locked{opacity:.55;cursor:default}.ep.locked .n{background:var(--soft)}
-.ep .tag{margin-inline-start:auto;font-size:12px;color:var(--soft);flex:none}
-.cont{background:var(--gold);color:var(--bg);border:0}.cont small{color:var(--bg);opacity:.85}.cont .n{background:var(--bg);color:var(--gold)}
+.cont{display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:var(--gold);color:var(--bg);border:0;border-radius:14px;padding:12px 14px;margin:8px 0;cursor:pointer}
+.cont .n{width:34px;height:34px;border-radius:50%;background:var(--bg);color:var(--gold);display:grid;place-items:center;flex:none}
+.cont b{display:block}.cont small{font-size:13px;opacity:.85}
+.life{position:relative;margin-top:14px;padding-inline-start:58px}
+.life:before{content:"";position:absolute;inset-inline-start:24px;top:6px;bottom:6px;border-inline-start:2px solid var(--gold);opacity:.55}
+.part{position:relative;font:700 19px/1.4 "Markazi Text",serif;color:var(--gold);margin:22px 0 10px}
+.part:before{content:"";position:absolute;inset-inline-start:-40px;top:9px;width:14px;height:14px;border-radius:50%;background:var(--gold)}
+.card{position:relative;display:block;width:100%;text-align:start;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:0;margin:0 0 16px;overflow:hidden;cursor:pointer;color:var(--ink)}
+.card .age{position:absolute;inset-inline-start:-58px;top:18px;width:50px;text-align:center;background:var(--bg);color:var(--gold);border:1.5px solid var(--gold);font-size:11px;line-height:1.25;border-radius:12px;padding:4px 2px;z-index:1}.card .age b{display:block;font-size:17px;line-height:1.1}
+
+.card{overflow:visible}.cimg{position:relative;display:block;aspect-ratio:16/7;background:color-mix(in srgb,var(--gold) 22%,var(--panel));border-radius:15px 15px 0 0;overflow:hidden}
+.cimg img{width:100%;height:100%;object-fit:cover;display:block;position:relative;z-index:1}
+.cimg .ph{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;color:var(--gold)}
+.ctx{display:block;padding:10px 14px 12px}.ctx b{display:block;font:700 18px/1.5 "Markazi Text",serif}
+.ctx small{color:var(--soft);font-size:13px}.ctx em{float:inline-end;font-style:normal;font-size:12px;color:var(--terra)}
+.card.locked{opacity:.55;cursor:default}.card.opt .ctx b{font-size:16px}
+.book{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0}
+.book::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;scroll-snap-align:start;padding:0 16px;box-sizing:border-box}
+.page h3{font:700 24px/1.4 "Markazi Text",serif;margin:4px 0 8px;color:var(--gold)}
+.pnav{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;margin:14px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.dots{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:55%}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--gold)}
 .back{border:0;background:none;color:var(--gold);padding:4px 0;cursor:pointer;font-size:15px}
-.eh{font:700 28px/1.3 Amiri,serif;margin:6px 0 2px}
+.eh{font:700 28px/1.3 "Markazi Text",serif;margin:6px 0 2px}
 .when{color:var(--soft);font-size:14px}
-.hook{font:400 20px/1.6 Amiri,serif;color:var(--gold);margin:8px 0 14px}
+.hook{font:400 20px/1.6 "Markazi Text",serif;color:var(--gold);margin:8px 0 14px}
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 14px;text-decoration:none;color:var(--ink);cursor:pointer;font-size:14px}
 .btn.yt{background:var(--terra);border-color:var(--terra);color:#fff}
 .btn.on{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -53,7 +67,7 @@ details.beat{border-top:1px solid var(--line)}details.beat:last-of-type{border-b
 .chev{color:var(--gold);transition:transform .2s;margin-top:8px}details[open] .chev{transform:rotate(180deg)}
 .body{padding:0 2px 18px;font-size:var(--fs);line-height:1.95}
 .body p{margin:0 0 .6em}.body hr{border:0;border-top:1px dashed var(--line);margin:1em 0}
-.q{font:700 calc(var(--fs) + 2px)/1.8 Amiri,serif;color:var(--gold);border-inline-start:3px solid var(--gold);padding-inline-start:12px;margin:12px 0}
+.q{font:700 calc(var(--fs) + 2px)/1.8 "Markazi Text",serif;color:var(--gold);border-inline-start:3px solid var(--gold);padding-inline-start:12px;margin:12px 0}
 .ref{font-size:13px;color:var(--ok)}
 .words{margin-top:12px;background:var(--panel);border-radius:12px;padding:10px 14px}
 .words h4{margin:0 0 6px;font-size:14px;color:var(--gold)}
@@ -112,7 +126,7 @@ body.kids .bt h3{font-size:19px}
 <div id="demo"></div>
 <main id="app"><p class="empty">جارٍ التحميل…</p></main>
 <div class="toast" id="toast"></div>
-<script src="config.js?v=3"></script>
-<script type="module" src="app.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
