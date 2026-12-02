@@ -275,8 +275,13 @@ async function importSeed() {
 // ===== التنبيهات =====
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+// داخل تطبيق المتجر (Capacitor) نستخدم التنبيهات الأصلية بدل تنبيهات الويب
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const FM = NATIVE ? window.Capacitor.Plugins.FirebaseMessaging : null;
 function pushBox() {
-  if (!C.firebase || !C.vapidKey || store.get("push", false)) return "";
+  if (store.get("push", false)) return "";
+  if (NATIVE) return FM ? `<button class="cont" id="push" type="button"><span class="n">🔔</span><span><b>نبّهني بكل حلقة جديدة</b><small>تنبيه واحد فقط عند نزول كل حلقة</small></span></button>` : "";
+  if (!C.firebase || !C.vapidKey) return "";
   if (isIOS && !standalone)
     return `<div class="cont" style="cursor:default"><span class="n">🔔</span><span><b>أتودّ أن يصلك تنبيه بكل حلقة جديدة؟</b><small>اضغط زر المشاركة ⬆️ في Safari، ثم «إضافة إلى الشاشة الرئيسية»، وافتح التطبيق من هناك.</small></span></div>`;
   if (!("Notification" in window) || !("serviceWorker" in navigator)) return "";
@@ -284,6 +289,7 @@ function pushBox() {
   return `<button class="cont" id="push" type="button"><span class="n">🔔</span><span><b>نبّهني بكل حلقة جديدة</b><small>تنبيه واحد فقط عند نزول كل حلقة</small></span></button>`;
 }
 async function enablePush() {
+  if (NATIVE) return enableNativePush();
   try {
     const perm = await Notification.requestPermission();
     if (perm !== "granted") return toast("لم تُفعَّل التنبيهات");
@@ -297,6 +303,22 @@ async function enablePush() {
   } catch (e) { toast("تعذّر تفعيل التنبيهات"); }
 }
 
+async function enableNativePush() {
+  try {
+    const { receive } = await FM.requestPermissions();
+    if (receive !== "granted") return toast("لم تُفعَّل التنبيهات");
+    const { token } = await FM.getToken();
+    if (!token) throw new Error("no token");
+    if (sb) await sb.from("push_tokens").upsert({ token, platform: isIOS ? "ios-app" : "android-app" }, { ignoreDuplicates: true });
+    store.set("push", true); toast("تم! سننبّهك بكل حلقة جديدة"); renderHome();
+  } catch (e) { toast("تعذّر تفعيل التنبيهات"); }
+}
+// الضغط على التنبيه يفتح الحلقة
+if (FM) FM.addListener("notificationActionPerformed", (ev) => {
+  const ep = ev?.notification?.data?.ep;
+  if (ep) location.hash = ep;
+});
+
 // ===== البداية =====
 addEventListener("hashchange", route);
 if (DEMO) $("demo").innerHTML = `<div class="demo">وضع التجربة: البيانات من الملف المحلي</div>`;
@@ -305,4 +327,4 @@ document.body.classList.toggle("kids", mode === "kids");
 $("mA").classList.toggle("on", mode === "adult"); $("mK").classList.toggle("on", mode === "kids");
 try { await checkAdmin(); await fetchEpisodes(); } catch { $("app").innerHTML = `<p class="empty">تعذّر الاتصال. تأكد من الإنترنت.</p>`; }
 route();
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if (!NATIVE && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
