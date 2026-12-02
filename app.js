@@ -89,7 +89,7 @@ function renderHome() {
     const tag = admin && !e.published ? "مسودة" : mode === "kids" && e.published && !e.kids_ready ? "للكبار الآن" : "";
     h += `<button class="card ${open ? "" : "locked"} ${e.optional ? "opt" : ""}" ${open ? `data-ep="${e.id}"` : "disabled"} type="button">
       <span class="age">${ageChip(e)}</span>
-      <span class="cimg">${open ? `<img src="${cover(e)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<span class="ph">${open ? "" : "🔒"}</span></span>
+      <span class="cimg">${open ? `<img src="${cover(e)}" alt="" loading="lazy" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">` : ""}<span class="ph">${open ? "" : "🔒"}</span></span>
       <span class="ctx"><b>${e.optional ? "حلقة إضافية" : "الحلقة " + AR(num)} · ${esc(e.title)}</b>
       <small>${open ? esc(e.when_txt) : "تُفتح مع نزول الحلقة"}</small>${tag ? `<em>${tag}</em>` : ""}</span></button>`;
   }
@@ -124,7 +124,7 @@ async function renderEpisode(id, focus) {
 
 function kidsPager(list) {
   return `<div class="book" id="book">${list.map((b, i) => `<section class="page" data-i="${b.idx}">
-    ${b.kid_image ? `<img class="kimg" src="${esc(b.kid_image)}" alt="" loading="${i < 2 ? "eager" : "lazy"}">` : `<div class="kph">${icon(b.icon)}</div>`}
+    ${b.kid_image ? `<img class="kimg" src="${esc(b.kid_image)}" alt="" loading="${i < 2 ? "eager" : "lazy"}" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">` : `<div class="kph">${icon(b.icon)}</div>`}
     <h3>${esc(b.kid_title || b.title)}</h3><div class="body">${paras(b.kid_body)}</div>
     ${admin ? `<div class="adm"><button class="btn" type="button" data-edit="${b.idx}">✎ تعديل</button><div class="edbox" id="ed${b.idx}"></div></div>` : ""}
   </section>`).join("")}</div>
@@ -144,7 +144,7 @@ function beatHTML(b, kids) {
   const title = kids ? (b.kid_title || b.title) : b.title;
   let body;
   if (kids) {
-    body = (b.kid_image ? `<img class="kimg" src="${esc(b.kid_image)}" alt="" loading="lazy">` : `<div class="kph">${icon(b.icon)}</div>`) + paras(b.kid_body);
+    body = (b.kid_image ? `<img class="kimg" src="${esc(b.kid_image)}" alt="" loading="lazy" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">` : `<div class="kph">${icon(b.icon)}</div>`) + paras(b.kid_body);
   } else {
     body = paras(b.body) +
       (b.quote ? `<div class="q">«${esc(b.quote)}»</div>` : "") +
