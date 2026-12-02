@@ -190,7 +190,7 @@ document.addEventListener("click", async ev => {
     const eid = location.hash.slice(1).split(":")[0];
     if (!window.confirm("إرسال تنبيه لكل المشتركين عن هذه الحلقة؟")) return;
     toast("جارٍ الإرسال…");
-    const { data, error } = await sb.functions.invoke("notify", { body: { episode_id: eid } });
+    const { data, error } = await sb.functions.invoke("notufy", { body: { episode_id: eid } });
     if (error || data?.error) return toast("لم يُرسل: " + (data?.error || error.message));
     return toast("وصل التنبيه إلى " + AR(data.sent) + " جهاز");
   }
