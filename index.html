@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1B1A2E">
+<meta name="theme-color" content="#14120F">
 <title>مداد السيرة</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
@@ -13,20 +13,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Markazi+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#F4EDE0;--ink:#1B1A2E;--soft:#6b6478;--gold:#8a6d2e;--terra:#B5533F;--ok:#3f7a5a;--panel:#EAE1CF;--line:#d9ccb2;--fs:21px}
-body.kids{--bg:#FFF6E6;--ink:#2b2340;--gold:#c0761a;--panel:#FFE8C2;--line:#f3d39a;--terra:#e06b4f}
+:root{color-scheme:dark;--bg:#1C1915;--ink:#E6DCCB;--soft:#A3998A;--gold:#C9A65E;--terra:#D27B5F;--ok:#6FA383;--panel:#272320;--line:#3B352E;--fs:21px}
+body.kids{--gold:#DDA24F;--terra:#E2866A}
 *{box-sizing:border-box}html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:400 19px/1.6 "Markazi Text",serif;padding-bottom:env(safe-area-inset-bottom)}
 button,input,textarea{font:inherit;color:inherit}
-header{position:sticky;top:0;z-index:5;background:#1B1A2E;color:#F1EADB;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
+header{position:sticky;top:0;z-index:5;background:#14120F;border-bottom:1px solid #2C2721;color:#F1EADB;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
 header h1{font:700 22px/1 "Markazi Text",serif;margin:0;flex:1;color:#C9B27C;cursor:pointer}
-.seg{display:flex;background:#2e2c4a;border-radius:999px;padding:3px}
+.seg{display:flex;background:#2A2520;border-radius:999px;padding:3px}
 .seg button{border:0;background:none;color:#cfc8de;padding:6px 12px;border-radius:999px;font-size:14px;cursor:pointer}
-.seg button.on{background:#C9B27C;color:#1B1A2E;font-weight:700}
-.ib{border:0;background:#2e2c4a;color:#F1EADB;width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:14px}
+.seg button.on{background:#C9A65E;color:#14120F;font-weight:700}
+.ib{border:0;background:#2A2520;color:#F1EADB;width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:14px}
 main{max-width:720px;margin:0 auto;padding:16px}
-.cont{display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:var(--gold);color:var(--bg);border:0;border-radius:14px;padding:12px 14px;margin:8px 0;cursor:pointer}
-.cont .n{width:34px;height:34px;border-radius:50%;background:var(--bg);color:var(--gold);display:grid;place-items:center;flex:none}
+.cont{display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:var(--panel);color:var(--ink);border:1px solid var(--gold);border-radius:14px;padding:12px 14px;margin:8px 0;cursor:pointer}
+.cont .n{width:34px;height:34px;border-radius:50%;background:var(--gold);color:var(--bg);display:grid;place-items:center;flex:none}
 .cont b{display:block}.cont small{font-size:13px;opacity:.85}
 .life{position:relative;margin-top:14px;padding-inline-start:58px}
 .life:before{content:"";position:absolute;inset-inline-start:24px;top:6px;bottom:6px;border-inline-start:2px solid var(--gold);opacity:.55}
@@ -52,8 +52,8 @@ main{max-width:720px;margin:0 auto;padding:16px}
 .when{color:var(--soft);font-size:14px}
 .hook{font:400 20px/1.6 "Markazi Text",serif;color:var(--gold);margin:8px 0 14px}
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 14px;text-decoration:none;color:var(--ink);cursor:pointer;font-size:14px}
-.btn.yt{background:var(--terra);border-color:var(--terra);color:#fff}
-.btn.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.yt{background:var(--terra);border-color:var(--terra);color:#14120F}
+.btn.on{background:var(--ok);border-color:var(--ok);color:#14120F}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 details.beat{border-top:1px solid var(--line)}details.beat:last-of-type{border-bottom:1px solid var(--line)}
 .bs{list-style:none;display:flex;gap:12px;align-items:flex-start;padding:14px 2px;cursor:pointer}
@@ -63,7 +63,7 @@ details.beat{border-top:1px solid var(--line)}details.beat:last-of-type{border-b
 .bt{flex:1}.bt h3{margin:0;font-size:17px;line-height:1.5}
 .chips{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
 .chip{font-size:12px;border-radius:999px;padding:1px 9px;background:var(--panel);color:var(--soft);border:1px solid var(--line)}
-.chip.s-sh{background:var(--ok);color:#fff;border-color:var(--ok)}.chip.s-ih{background:var(--gold);color:var(--bg);border-color:var(--gold)}
+.chip.s-sh{background:var(--ok);color:#14120F;border-color:var(--ok)}.chip.s-ih{background:var(--gold);color:var(--bg);border-color:var(--gold)}
 .chev{color:var(--gold);transition:transform .2s;margin-top:8px}details[open] .chev{transform:rotate(180deg)}
 .body{padding:0 2px 18px;font-size:var(--fs);line-height:1.95}
 .body p{margin:0 0 .6em}.body hr{border:0;border-top:1px dashed var(--line);margin:1em 0}
@@ -84,7 +84,7 @@ body.kids .bt h3{font-size:19px}
 .adm input,.adm textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}
 .adm textarea{min-height:120px;line-height:1.8}
 .adm .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#1B1A2E;color:#F1EADB;padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#3B352E;color:#F1EADB;padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
 .demo{background:var(--terra);color:#fff;text-align:center;font-size:13px;padding:4px}
 </style>
@@ -126,7 +126,7 @@ body.kids .bt h3{font-size:19px}
 <div id="demo"></div>
 <main id="app"><p class="empty">جارٍ التحميل…</p></main>
 <div class="toast" id="toast"></div>
-<script src="config.js?v=4"></script>
-<script type="module" src="app.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>
