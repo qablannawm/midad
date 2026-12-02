@@ -76,6 +76,7 @@ function renderHome() {
   const lastEp = last && EPS.find(e => e.id === last.id && e.published);
   let h = "";
   if (lastEp) h += `<button class="ep cont" data-ep="${lastEp.id}" data-b="${last.b}"><span class="n">▶</span><span><b>تابع من حيث توقفت</b><small>${esc(lastEp.title)}</small></span></button>`;
+  h += pushBox();
   if (admin) h += `<div class="adm"><b>لوحة التحكم</b> · مسجّل كمشرف<div class="row"><button class="btn" id="imp" type="button">استيراد المحتوى من seed</button><button class="btn" id="out" type="button">خروج</button></div></div>`;
   let part = -1, num = 0;
   for (const e of EPS) {
@@ -105,6 +106,7 @@ async function renderEpisode(id, focus) {
   <div class="acts">${/^https:\/\//.test(e.yt || "") ? `<a class="btn yt" href="${esc(e.yt)}" target="_blank" rel="noopener">▶ شاهد الحلقة</a>` : ""}</div>`;
   if (admin) h += `<div class="adm"><b>إعدادات الحلقة</b>
     <div class="row"><button class="btn ${e.published ? "on" : ""}" id="pub" type="button">${e.published ? "✓ منشورة" : "انشر الحلقة"}</button>
+    ${e.published ? `<button class="btn" id="ntf" type="button">📣 أرسل تنبيهاً للمتابعين</button>` : ""}
     <button class="btn ${e.kids_ready ? "on" : ""}" id="kr" type="button">${e.kids_ready ? "✓ نسخة الأطفال جاهزة" : "نسخة الأطفال غير جاهزة"}</button></div>
     <label>رابط يوتيوب</label><input id="yt" type="url" value="${esc(e.yt)}"><div class="row"><button class="btn" id="ytS" type="button">حفظ الرابط</button></div></div>`;
   if (kids && !list.length) h += `<div class="empty"><div class="lock">🌙</div>نسخة الأطفال لهذه الحلقة قادمة قريباً</div>`;
@@ -183,6 +185,15 @@ document.addEventListener("click", async ev => {
   }
   if (t.closest("#out")) { await sb.auth.signOut(); admin = false; await fetchEpisodes(); renderHome(); return; }
   if (t.closest("#imp")) return importSeed();
+  if (t.closest("#push")) return enablePush();
+  if (t.closest("#ntf")) {
+    const eid = location.hash.slice(1).split(":")[0];
+    if (!window.confirm("إرسال تنبيه لكل المشتركين عن هذه الحلقة؟")) return;
+    toast("جارٍ الإرسال…");
+    const { data, error } = await sb.functions.invoke("notify", { body: { episode_id: eid } });
+    if (error || data?.error) return toast("لم يُرسل: " + (data?.error || error.message));
+    return toast("وصل التنبيه إلى " + AR(data.sent) + " جهاز");
+  }
   const id = location.hash.slice(1).split(":")[0];
   if (t.closest("#pub") || t.closest("#kr")) {
     const e = EPS.find(x => x.id === id);
@@ -223,7 +234,8 @@ document.addEventListener("toggle", ev => {
 
 async function importSeed() {
   if (!confirm("سيُستبدل كل المحتوى في قاعدة البيانات بمحتوى seed. متأكد؟")) return;
-  const s = await loadSeed();
+  let s;
+  try { seed = null; s = await loadSeed(); } catch { return toast("ملف seed غير موجود بعد. انتظر دقيقة وحاول."); }
   toast("جارٍ الاستيراد…");
   // نحافظ على حالة النشر الموجودة
   const cur = Object.fromEntries(EPS.map(e => [e.id, e]));
@@ -235,6 +247,31 @@ async function importSeed() {
     if (error) return toast("خطأ: " + error.message);
   }
   await fetchEpisodes(); renderHome(); toast("تم استيراد " + AR(s.beats.length) + " موضوعاً");
+}
+
+// ===== التنبيهات =====
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+function pushBox() {
+  if (!C.firebase || !C.vapidKey || store.get("push", false)) return "";
+  if (isIOS && !standalone)
+    return `<div class="ep" style="cursor:default"><span class="n">🔔</span><span><b>تبي تنبيه بكل حلقة جديدة؟</b><small>اضغط زر المشاركة ⬆️ في Safari، ثم «إضافة إلى الشاشة الرئيسية»، وافتح التطبيق من هناك.</small></span></div>`;
+  if (!("Notification" in window) || !("serviceWorker" in navigator)) return "";
+  if (Notification.permission === "denied") return "";
+  return `<button class="ep cont" id="push" type="button"><span class="n">🔔</span><span><b>نبّهني بكل حلقة جديدة</b><small>تنبيه واحد فقط عند نزول كل حلقة</small></span></button>`;
+}
+async function enablePush() {
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") return toast("لم تُفعَّل التنبيهات");
+    const reg = await navigator.serviceWorker.ready;
+    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+    const { getMessaging, getToken } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js");
+    const token = await getToken(getMessaging(initializeApp(C.firebase)), { vapidKey: C.vapidKey, serviceWorkerRegistration: reg });
+    if (!token) throw new Error("no token");
+    if (sb) await sb.from("push_tokens").upsert({ token, platform: isIOS ? "ios-web" : "web" }, { ignoreDuplicates: true });
+    store.set("push", true); toast("تم! سننبّهك بكل حلقة جديدة"); renderHome();
+  } catch (e) { toast("تعذّر تفعيل التنبيهات"); }
 }
 
 // ===== البداية =====

@@ -1,6 +1,6 @@
 // عامل الخدمة: يحفظ ملفات التطبيق ليشتغل بدون إنترنت
 // غيّر رقم النسخة كل ما عدّلت index.html أو app.js حتى يحدّث المتابعون
-const V = "midad-v1";
+const V = "midad-v2";
 const SHELL = ["./", "index.html", "app.js", "config.js", "manifest.json",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png"];
 
@@ -23,4 +23,23 @@ self.addEventListener("fetch", e => {
     }
     return r;
   }).catch(() => hit)));
+});
+
+// التنبيهات: نعرض التنبيه القادم من Firebase
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch {}
+  const n = d.notification || {}, data = d.data || {};
+  e.waitUntil(self.registration.showNotification(n.title || "مداد السيرة", {
+    body: n.body || "", icon: "icons/icon-192.png", badge: "icons/icon-192.png",
+    data: { link: data.link || (d.fcmOptions && d.fcmOptions.link) || "./" }, lang: "ar", dir: "rtl"
+  }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const link = (e.notification.data && e.notification.data.link) || "./";
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(ws => {
+    for (const w of ws) if (w.url.includes("/midad/")) { w.navigate(link); return w.focus(); }
+    return clients.openWindow(link);
+  }));
 });
