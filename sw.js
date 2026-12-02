@@ -1,6 +1,6 @@
 // عامل الخدمة: يحفظ ملفات التطبيق ليشتغل بدون إنترنت
 // غيّر رقم النسخة كل ما عدّلت index.html أو app.js حتى يحدّث المتابعون
-const V = "midad-v2";
+const V = "midad-v3";
 const SHELL = ["./", "index.html", "app.js", "config.js", "manifest.json",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png"];
 
@@ -16,13 +16,19 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   // بيانات Supabase: الشبكة أولاً (التطبيق نفسه يحفظ نسخة)
   if (u.hostname.endsWith("supabase.co") && u.pathname.startsWith("/rest/")) return;
-  // الباقي: من الحفظ أولاً، ثم الشبكة، ونحفظ الجديد
+  // ملفات التطبيق: الشبكة أولاً (حتى تصل التحديثات فوراً)، والحفظ للعمل بدون إنترنت
+  if (u.origin === location.origin) {
+    e.respondWith(fetch(e.request, { cache: "no-store" }).then(r => {
+      if (r.ok) { const copy = r.clone(); caches.open(V).then(c => c.put(e.request, copy)); }
+      return r;
+    }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+    return;
+  }
+  // الخطوط والمكتبات الخارجية: من الحفظ أولاً
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => {
-    if (r.ok && (u.origin === location.origin || /fonts|esm\.sh|supabase\.co\/storage/.test(u.href))) {
-      const copy = r.clone(); caches.open(V).then(c => c.put(e.request, copy));
-    }
+    if (r.ok && /fonts|esm\.sh|gstatic/.test(u.href)) { const copy = r.clone(); caches.open(V).then(c => c.put(e.request, copy)); }
     return r;
-  }).catch(() => hit)));
+  })));
 });
 
 // التنبيهات: نعرض التنبيه القادم من Firebase
