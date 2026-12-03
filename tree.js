@@ -1,5 +1,5 @@
 // شجرة أنساب السيرة: الرسم، والتكبير، والبحث، وربط الأسماء داخل الحلقات
-import { P, LINKS, CLANS } from "./tree-data.js?v=11";
+import { P, LINKS, CLANS, TRIBES } from "./tree-data.js?v=13";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const DIAC = "[\\u064B-\\u0652\\u0670\\u0640]*";
@@ -13,25 +13,57 @@ for (const [id, n, pid, o] of P) N[id] = { id, n, pid, ...o, kids: [] };
 for (const id in N) { const x = N[id]; x.par = x.pid ? N[x.pid] : ROOT; x.par.kids.push(x); }
 for (const id in N) { let x = N[id]; while (!x.c && x.par !== ROOT) x = x.par; N[id].c = N[id].c || x.c || "quraysh"; }
 const partners = id => LINKS.filter(l => l[0] === id || l[1] === id).map(l => ({ id: l[0] === id ? l[1] : l[0], t: l[2] }));
-const anc = x => { const a = []; while (x && x !== ROOT) { a.push(x); x = x.par; } return a; };
+const anc = (x, R = ROOT) => { const a = []; while (x && x !== R) { a.push(x); x = x.par; } return a; };
 const PROPHET = N.muhammad;
+
+// ===== شجرة القبائل =====
+export const TN = {};
+const TROOT = { id: "_t", kids: [], depth: 0 };
+for (const [id, n, pid, o] of TRIBES) TN[id] = { id, n, pid, ...o, t: o.sub, anchor: o.a, kids: [] };
+for (const id in TN) { const x = TN[id]; x.par = x.pid ? TN[x.pid] : TROOT; x.par.kids.push(x); }
+const T_OF = {}; for (const id in TN) T_OF[TN[id].anchor] = id;           // عقدة الشخص ← القبيلة
+export const isAnchor = id => !!T_OF[id];
+export const tribeOf = pid => { let x = N[pid]; while (x && x !== ROOT) { if (T_OF[x.id]) return T_OF[x.id]; x = x.par; } return null; };
+function members(tid) {                                                   // أبرز الأشخاص في القبيلة نفسها (لا فروعها)
+  const out = [], walk = x => { for (const k of x.kids) { if (T_OF[k.id]) continue; if (k.d && !k.t) out.push(k); walk(k); } };
+  const a = N[TN[tid].anchor]; if (a) walk(a); return out;
+}
+const PG = { N, ROOT, F: PROPHET, links: id => partners(id), grid: false };
+const TG = { N: TN, ROOT: TROOT, F: TN.t_hashim, links: () => [], grid: true };
 
 // ===== التخطيط: من الأعلى إلى الأسفل، والإخوة من اليمين إلى اليسار =====
 const COL = 190, ROW = 92, GAP = 14;
 const mctx = document.createElement("canvas").getContext("2d");
 const tw = (t, w) => { mctx.font = `${w} 16px "Markazi Text", serif`; return mctx.measureText(t).width; };
-function layout() {
-  for (const id in N) { const x = N[id]; x.w = Math.min(COL - 18, Math.ceil(Math.max(tw(x.n, 700), x.t ? tw(x.t, 600) * .8 : 0)) + 22); }
+function layout(g) {
+  const big = g === TG;
+  for (const id in g.N) { const x = g.N[id]; x.w = big ? Math.max(128, Math.ceil(Math.max(tw(x.n, 700), tw(x.t || "", 600) * .8)) + 30) : Math.min(COL - 18, Math.ceil(Math.max(tw(x.n, 700), x.t ? tw(x.t, 600) * .8 : 0)) + 22); }
   let edge = 0;                         // الحافة اليسرى لآخر ورقة وُضعت (نتحرك نحو اليسار)
-  const lay = (x, d) => {
-    x.depth = d; x.y = (d - 1) * ROW;
+  const lay = (x, d, y0) => {
+    x.depth = d; x.y = y0;
+    // فروع كثيرة بلا أبناء: شبكة من أربعة أعمدة بدل صف طويل
+    if (g.grid && x.kids.length > 5 && x.kids.every(k => !k.kids.length)) {
+      const cols = 4, cw = Math.max(...x.kids.map(k => k.w)) + GAP, wid = cols * cw;
+      x.kids.forEach((k, i) => { const r = Math.floor(i / cols), c = i % cols; k.depth = d + 1; k.grid = 1; k.y = y0 + ROW + r * ROW * .72; k.x = edge - c * cw - cw / 2; });
+      x.x = edge - wid / 2 + GAP / 2; edge -= wid + GAP; return;
+    }
     if (!x.kids.length) { x.x = edge - x.w / 2; edge -= x.w + GAP; }
     else {
-      x.kids.forEach((k, i) => { lay(k, d + 1); if (k.kids.length && i < x.kids.length - 1) edge -= GAP * 2; });
+      x.kids.forEach((k, i) => { lay(k, d + 1, y0 + ROW); if (k.kids.length && i < x.kids.length - 1) edge -= GAP * 2; });
       x.x = (x.kids[0].x + x.kids[x.kids.length - 1].x) / 2;
     }
   };
-  ROOT.kids.forEach(r => { lay(r, 1); edge -= GAP * 6; });
+  if (g === TG) {                       // شجرة القبائل: الأصول الكبرى فوق بعضها، لا جنب بعض
+    let yOff = 0, cx = null;
+    const sub = r => { const a = [], w = x => { a.push(x); x.kids.forEach(w); }; w(r); return a; };
+    for (const r of g.ROOT.kids) {
+      edge = 0; lay(r, 1, yOff);
+      const ns = sub(r), mn = Math.min(...ns.map(n => n.x - n.w / 2)), mx = Math.max(...ns.map(n => n.x + n.w / 2));
+      if (cx === null) cx = (mn + mx) / 2; else { const d = cx - (mn + mx) / 2; ns.forEach(n => n.x += d); }
+      yOff = Math.max(...ns.map(n => n.y)) + ROW * 1.7;
+    }
+  } else g.ROOT.kids.forEach(r => { lay(r, 1, 0); edge -= GAP * 6; });
+  g.ROOT.laid = 1;
 }
 
 // ===== صلة القرابة بالنبي ﷺ =====
@@ -64,6 +96,11 @@ export function search(q) {
   const hit = [];
   for (const id in N) { const x = N[id]; const s = norm([x.n, x.alt, x.t, (x.a || []).join(" ")].join(" ")); const i = s.indexOf(q); if (i >= 0) hit.push([i === 0 ? 0 : 1, x.n.length, x]); }
   return hit.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 10).map(h => h[2]);
+}
+
+export function searchTribes(q) {
+  q = norm(q); if (!q) return [];
+  return Object.values(TN).filter(x => norm(x.n + " " + (x.sub || "")).includes(q)).slice(0, 6);
 }
 
 // ===== ربط الأسماء داخل نص الحلقة =====
@@ -119,17 +156,43 @@ export function card(id, withMini) {
   ${withMini ? `<a class="btn on tfull" href="#tree:${id}">افتح الشجرة كاملة</a>` : ""}`;
 }
 
+// ===== بطاقة القبيلة =====
+export function tribeRel(id) {
+  const x = TN[id], H = TN.t_hashim; if (!x) return "";
+  if (x === H) return "قوم النبي ﷺ";
+  const pa = anc(H, TROOT), xa = anc(x, TROOT), lca = xa.find(a => pa.includes(a));
+  if (!lca) return "ليست من ولد عدنان";
+  if (lca === x) return "من أصول نسب النبي ﷺ";
+  return `تلتقي مع قوم النبي ﷺ في ${lca.n}`;
+}
+export function tcard(id) {
+  const x = TN[id]; if (!x) return "";
+  const cl = CLANS[x.c] || CLANS.quraysh, rel = tribeRel(id), ms = members(id);
+  const tchip = y => `<button class="tc" type="button" data-tt="${y.id}" style="--cc:${(CLANS[y.c] || cl)[1]}">${esc(y.n)}</button>`;
+  const pchip = y => `<button class="tc" type="button" data-tp="${y.id}" style="--cc:${(CLANS[y.c] || cl)[1]}">${esc(y.n)}</button>`;
+  return `<div class="tsh-h"><span class="tdot" style="--cc:${cl[1]}"></span><div><h3>${esc(x.n)}</h3><small>${esc(x.sub || "")}</small></div><button class="ib tx" type="button" aria-label="إغلاق">✕</button></div>
+  ${rel ? `<div class="trel">${esc(rel)}</div>` : ""}
+  <div class="tmeta"><span class="chip s-ih">ابن هشام</span></div>
+  ${x.d ? `<p class="tnote">${esc(x.d)}</p>` : ""}
+  ${x.par !== TROOT ? `<div class="trow"><span>من</span>${tchip(x.par)}</div>` : ""}
+  ${x.kids.length ? `<div class="trow"><span>فروعها</span>${x.kids.map(tchip).join("")}</div>` : ""}
+  ${ms.length ? `<div class="trow"><span>أعلامها</span>${ms.map(pchip).join("")}</div>` : ""}
+  <a class="btn on tfull" href="#tree:${x.anchor}">اعرضها في شجرة الأشخاص</a>`;
+}
+
 // ===== الرسم مع التكبير والتحريك =====
-export function mount(el, { onSelect } = {}) {
-  if (!ROOT.laid) { layout(); ROOT.laid = 1; }
+export function mount(el, { onSelect, tribes } = {}) {
+  const g = tribes ? TG : PG, { N, ROOT } = g, PROPHET = g.F, partners = g.links;
+  if (!ROOT.laid) layout(g);
   const ns = "http://www.w3.org/2000/svg";
   const all = Object.values(N);
   const minX = Math.min(...all.map(n => n.x - n.w / 2)) - 40, maxX = Math.max(...all.map(n => n.x + n.w / 2)) + 40;
   const maxY = Math.max(...all.map(n => n.y)) + ROW;
-  let h = `<svg class="tv" xmlns="${ns}"><g class="vp"><g class="lk">`;
+  let h = `<svg class="tv ${tribes ? "tt" : ""}" xmlns="${ns}"><g class="vp"><g class="lk">`;
   for (const x of all) if (x.par !== ROOT) {
     const p = x.par, y1 = p.y + (p.t ? 22 : 15), y2 = x.y - (x.t ? 22 : 15), my = (y1 + y2) / 2;
-    h += `<path data-l="${x.id}" class="${x.g ? "gap" : ""}" d="M${p.x},${y1}C${p.x},${my} ${x.x},${my} ${x.x},${y2}"/>`;
+    if (x.grid) h += `<path data-l="${x.id}" d="M${p.x},${y1}V${y2 - 12}H${x.x}V${y2}"/>`;   // خطوط متعامدة للشبكة
+    else h += `<path data-l="${x.id}" class="${x.g ? "gap" : ""}" d="M${p.x},${y1}C${p.x},${my} ${x.x},${my} ${x.x},${y2}"/>`;
   }
   h += `</g><g class="ex"></g><g class="nd">`;
   for (const x of all) {
@@ -153,7 +216,11 @@ export function mount(el, { onSelect } = {}) {
     const k2 = kk || Math.max(k, .85), tx2 = r.width / 2 - x.x * k2, ty2 = r.height * yFrac - x.y * k2;
     if (now) { k = k2; tx = tx2; ty = ty2; apply(); } else anim(k2, tx2, ty2);
   };
-  const fit = () => { const r = svg.getBoundingClientRect(); const k2 = clampK(Math.min(r.width / (maxX - minX), r.height / (maxY + ROW))); anim(k2, r.width / 2 - (minX + maxX) / 2 * k2, (r.height - (maxY - ROW) * k2) / 2 + 20 * k2); };
+  const fit = () => {
+    const r = svg.getBoundingClientRect(), y0 = Math.min(...all.map(n => n.y)) - 40, y1 = maxY - ROW + 40;
+    const k2 = clampK(Math.min(r.width / (maxX - minX), r.height / (y1 - y0)));
+    anim(k2, r.width / 2 - (minX + maxX) / 2 * k2, r.height / 2 - (y0 + y1) / 2 * k2);
+  };
 
   // التظليل: مسار الصلة بالنبي ﷺ + الصلات بالزواج
   const select = (id, o = {}) => {
@@ -161,7 +228,7 @@ export function mount(el, { onSelect } = {}) {
     svg.querySelectorAll(".on,.sel").forEach(e => e.classList.remove("on", "sel"));
     ex.innerHTML = "";
     if (!x) { svg.classList.remove("dim"); return; }
-    const pa = anc(PROPHET), xa = anc(x), lca = xa.find(a => pa.includes(a));
+    const pa = anc(PROPHET, ROOT), xa = anc(x, ROOT), lca = xa.find(a => pa.includes(a));
     const path = lca ? [...xa.slice(0, xa.indexOf(lca) + 1), ...pa.slice(0, pa.indexOf(lca))] : [x];
     for (const p of path) {
       svg.querySelector(`[data-id="${p.id}"]`)?.classList.add("on");

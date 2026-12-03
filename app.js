@@ -7,7 +7,7 @@ if (!DEMO) {
   sb = createClient(C.url, C.key);
 }
 
-import * as T from "./tree.js?v=12";
+import * as T from "./tree.js?v=13";
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -229,8 +229,8 @@ function editorHTML(b) {
 function route() {
   const [id, b] = location.hash.slice(1).split(":");
   closeSheet();
-  document.body.classList.toggle("treepage", id === "tree");
-  if (id === "tree") return renderTree(b);
+  document.body.classList.toggle("treepage", id === "tree" || id === "tribes");
+  if (id === "tree" || id === "tribes") return renderTree(b, id === "tribes");
   if (id === "admin") return renderLogin();
   if (id) renderEpisode(id, b != null && b !== "" ? +b : null); else renderHome();
 }
@@ -338,7 +338,7 @@ async function importSeed() {
 }
 
 // ===== شجرة الأنساب =====
-let TREE = null;
+let TREE = null, TMODE = false;
 function sheetEls() {
   let sh = $("tsh");
   if (!sh) {
@@ -357,16 +357,28 @@ function closeSheet() {
   const sh = $("tsh"); if (!sh) return;
   sh.classList.remove("on"); $("tbd").classList.remove("on");
 }
-function renderTree(focus) {
+function showTribe(id) {
+  const sh = sheetEls();
+  sh.innerHTML = T.tcard(id); sh.classList.add("intree", "on"); $("tbd").classList.remove("on"); sh.scrollTop = 0;
+}
+function renderTree(focus, tribes) {
+  TMODE = tribes;
   const cl = Object.entries(T.CLANS);
   $("app").innerHTML = `<div class="tpage">
     <div class="tbar"><button class="back" id="bk" type="button">→ رجوع</button>
-      <div class="srch"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="tq" type="search" placeholder="ابحث عن شخص أو قبيلة…" autocomplete="off"></div></div>
+      <div class="srch"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="tq" type="search" placeholder="ابحث عن ${tribes ? "قبيلة" : "شخص أو قبيلة"}…" autocomplete="off"></div></div>
     <div class="tres" id="tres"></div>
-    <div class="cats tcl">${cl.map(([k, [t, c]]) => `<button class="chip2" type="button" data-tcl="${k}" style="--cc:${c}"><i></i>${t}</button>`).join("")}</div>
+    <div class="tmrow"><div class="tmode" role="tablist"><a href="#tribes" role="tab" class="${tribes ? "on" : ""}">القبائل</a><a href="#tree" role="tab" class="${tribes ? "" : "on"}">الأشخاص</a></div>
+    ${tribes ? `<p class="thint">اكبس على قبيلة لتعرف أعلامها</p>` : `<div class="cats tcl">${cl.map(([k, [t, c]]) => `<button class="chip2" type="button" data-tcl="${k}" style="--cc:${c}"><i></i>${t}</button>`).join("")}</div>`}</div>
     <div class="tcv" id="tcv"></div>
     <div class="tzm"><button class="ib" type="button" data-z="1.35" aria-label="تكبير">+</button><button class="ib" type="button" data-z="0.74" aria-label="تصغير">−</button><button class="ib" type="button" id="tpr" aria-label="النبي ﷺ">ﷺ</button><button class="ib" type="button" id="tfit" aria-label="الشجرة كاملة">⤢</button></div>
-    <div class="tsrc">المصدر: سيرة ابن هشام والأحاديث الصحيحة · الخط المتقطع: بينهما آباء لم يُذكروا</div></div>`;
+    <div class="tsrc">${tribes ? "المصدر: سيرة ابن هشام" : "المصدر: سيرة ابن هشام والأحاديث الصحيحة · الخط المتقطع: بينهما آباء لم يُذكروا"}</div></div>`;
+  if (tribes) {
+    TREE = T.mount($("tcv"), { tribes: true, onSelect: showTribe });
+    if (focus && T.TN[focus]) { TREE.select(focus, { y: .32, now: true, k: .85 }); showTribe(focus); }
+    else TREE.focus("t_quraysh", .46, .3, true);
+    return;
+  }
   TREE = T.mount($("tcv"), { onSelect: id => showSheet(id, false) });
   if (focus && T.N[focus]) TREE.select(focus, { y: .32, now: true, k: .95 });
   else TREE.focus("muhammad", .6, .3, true);
@@ -374,7 +386,15 @@ function renderTree(focus) {
 function treeClick(ev) {
   const t = ev.target;
   if (t.closest(".tx") || t.closest("#tbd")) { closeSheet(); if (TREE && document.body.classList.contains("treepage")) TREE.select(null); return true; }
+  const tt = t.closest("[data-tt]");
+  if (tt) {
+    ev.preventDefault(); const id = tt.dataset.tt;
+    if (document.body.classList.contains("treepage") && TREE && TMODE) { $("tres").innerHTML = ""; const q = $("tq"); if (q) { q.value = ""; q.blur(); } TREE.select(id, { y: .32 }); }
+    else location.hash = "#tribes:" + id;
+    return true;
+  }
   const tp = t.closest("[data-tp]");
+  if (tp && TMODE && document.body.classList.contains("treepage")) { ev.preventDefault(); location.hash = "#tree:" + tp.dataset.tp; return true; }
   if (tp) {
     ev.preventDefault();
     const id = tp.dataset.tp;
@@ -384,7 +404,7 @@ function treeClick(ev) {
   }
   if (!document.body.classList.contains("treepage") || !TREE) return false;
   const z = t.closest("[data-z]"); if (z) { TREE.zoom(+z.dataset.z); return true; }
-  if (t.closest("#tpr")) { closeSheet(); TREE.select("muhammad", { y: .32 }); return true; }
+  if (t.closest("#tpr")) { closeSheet(); TREE.select(TMODE ? "t_hashim" : "muhammad", { y: .32 }); return true; }
   if (t.closest("#tfit")) { closeSheet(); TREE.select(null); TREE.fit(); return true; }
   const c = t.closest("[data-tcl]");
   if (c) {
@@ -396,8 +416,8 @@ function treeClick(ev) {
 }
 document.addEventListener("input", ev => {
   if (ev.target.id !== "tq") return;
-  const r = T.search(ev.target.value);
-  $("tres").innerHTML = r.map(x => `<button type="button" data-tp="${x.id}"><span class="tdot" style="--cc:${(T.CLANS[x.c] || [])[1]}"></span><b>${esc(x.n)}</b><small>${esc(T.relation(x.id) || x.t || "")}</small></button>`).join("") || (ev.target.value.trim() ? `<p class="empty" style="padding:14px">لا نتائج</p>` : "");
+  const tr = T.searchTribes(ev.target.value), r = TMODE ? [] : T.search(ev.target.value);
+  $("tres").innerHTML = tr.map(x => `<button type="button" data-tt="${x.id}"><span class="tdot" style="--cc:${(T.CLANS[x.c] || [])[1]}"></span><b>${esc(x.n)}</b><small>قبيلة · ${esc(x.sub || "")}</small></button>`).join("") + r.filter(x => !T.isAnchor(x.id)).map(x => `<button type="button" data-tp="${x.id}"><span class="tdot" style="--cc:${(T.CLANS[x.c] || [])[1]}"></span><b>${esc(x.n)}</b><small>${esc(T.relation(x.id) || x.t || "")}</small></button>`).join("") || (ev.target.value.trim() ? `<p class="empty" style="padding:14px">لا نتائج</p>` : "");
 });
 
 // ===== التنبيهات =====
