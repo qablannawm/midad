@@ -7,6 +7,7 @@ if (!DEMO) {
   sb = createClient(C.url, C.key);
 }
 
+import * as T from "./tree.js?v=11";
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -101,6 +102,7 @@ function renderHome() {
   let h = timelineHTML();
   h += `<div class="hero"><img src="img/banner.webp" alt="مداد السيرة" width="1200" height="780"><p>${mode === "kids" ? "قصة النبي ﷺ مصوَّرةً للأطفال" : "سيرة النبي ﷺ كما رواها ابن هشام"}</p></div>`;
   if (lastEp) h += `<button class="cont" data-ep="${lastEp.id}" data-b="${last.b}" type="button"><span class="n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>تابع من حيث توقفت</b><small>${esc(lastEp.title)}</small></span></button>`;
+  h += `<a class="cont tree-in" href="#tree"><span class="n"><svg class="ic" aria-hidden="true"><use href="#i-tree"/></svg></span><span><b>شجرة الأنساب</b><small>القبائل والشخصيات، وصلة كل منهم بالنبي ﷺ</small></span></a>`;
   h += pushBox();
   if (admin) h += `<div class="adm"><b>لوحة التحكم</b> · مسجّل كمشرف<div class="row"><button class="btn" id="imp" type="button">استيراد المحتوى من seed</button><button class="btn" id="out" type="button">خروج</button></div></div>`;
   const parts = [...new Set(EPS.map(e => e.part))];
@@ -162,7 +164,7 @@ async function renderEpisode(id, focus) {
   let h = `<button class="back" id="bk" type="button">→ كل الحلقات</button>
   <h2 class="eh">${esc(e.title)}</h2><div class="when">${esc(e.when_txt)}</div>
   ${kids ? "" : `<p class="hook">${esc(e.hook)}</p>`}
-  <div class="acts">${/^https:\/\//.test(e.yt || "") ? `<a class="btn yt" href="${esc(e.yt)}" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> شاهد الحلقة</a>` : ""}</div>`;
+  <div class="acts"><a class="btn" href="#tree"><svg class="ic" aria-hidden="true"><use href="#i-tree"/></svg> شجرة الأنساب</a>${/^https:\/\//.test(e.yt || "") ? `<a class="btn yt" href="${esc(e.yt)}" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> شاهد الحلقة</a>` : ""}</div>`;
   if (admin) h += `<div class="adm"><b>إعدادات الحلقة</b>
     <div class="row"><button class="btn ${e.published ? "on" : ""}" id="pub" type="button">${e.published ? "✓ منشورة" : "انشر الحلقة"}</button>
     ${e.published ? `<button class="btn" id="ntf" type="button">📣 أرسل تنبيهاً للمتابعين</button>` : ""}
@@ -182,7 +184,7 @@ async function renderEpisode(id, focus) {
 function kidsPager(list) {
   return `<div class="book" id="book">${list.map((b, i) => `<section class="page" data-i="${b.idx}">
     ${b.kid_image ? `<img class="kimg" src="${esc(b.kid_image)}" alt="" loading="${i < 2 ? "eager" : "lazy"}" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">` : `<div class="kph">${icon(b.icon)}</div>`}
-    <h3>${esc(b.kid_title || b.title)}</h3><div class="body">${paras(b.kid_body)}</div>
+    <h3>${esc(b.kid_title || b.title)}</h3><div class="body">${T.linkify(paras(b.kid_body))}</div>
     ${admin ? `<div class="adm"><button class="btn" type="button" data-edit="${b.idx}">✎ تعديل</button><div class="edbox" id="ed${b.idx}"></div></div>` : ""}
   </section>`).join("")}</div>
   <div class="pnav"><button class="btn" id="pv" type="button" aria-label="السابق">→ السابق</button><span class="dots" id="dots">${list.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</span><button class="btn" id="nx" type="button" aria-label="التالي">التالي ←</button></div>`;
@@ -201,9 +203,9 @@ function beatHTML(b, kids) {
   const title = kids ? (b.kid_title || b.title) : b.title;
   let body;
   if (kids) {
-    body = (b.kid_image ? `<img class="kimg" src="${esc(b.kid_image)}" alt="" loading="lazy" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">` : `<div class="kph">${icon(b.icon)}</div>`) + paras(b.kid_body);
+    body = (b.kid_image ? `<img class="kimg" src="${esc(b.kid_image)}" alt="" loading="lazy" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">` : `<div class="kph">${icon(b.icon)}</div>`) + T.linkify(paras(b.kid_body));
   } else {
-    body = paras(b.body) +
+    body = T.linkify(paras(b.body)) +
       (b.quote ? `<div class="q">«${esc(b.quote)}»</div>` : "") +
       (b.ref ? `<div class="ref">${esc(b.ref)}</div>` : "") +
       (b.words && b.words.length ? `<div class="words"><h4>كلمات من القصة</h4>${b.words.map(w => `<div><b>${esc(w[0])}</b>: ${esc(w[1])}</div>`).join("")}</div>` : "");
@@ -226,6 +228,9 @@ function editorHTML(b) {
 // ===== التنقّل =====
 function route() {
   const [id, b] = location.hash.slice(1).split(":");
+  closeSheet();
+  document.body.classList.toggle("treepage", id === "tree");
+  if (id === "tree") return renderTree(b);
   if (id === "admin") return renderLogin();
   if (id) renderEpisode(id, b != null && b !== "" ? +b : null); else renderHome();
 }
@@ -248,6 +253,7 @@ async function checkAdmin() {
 
 // ===== الأحداث =====
 document.addEventListener("click", async ev => {
+  if (treeClick(ev)) return;
   const ch = ev.target.closest("[data-cat]");
   if (ch) { CAT = ch.dataset.cat; document.querySelectorAll("[data-cat]").forEach(b => b.classList.toggle("on", b === ch)); renderList(); return; }
   const t = ev.target;
@@ -330,6 +336,69 @@ async function importSeed() {
   }
   await fetchEpisodes(); renderHome(); toast("تم استيراد " + AR(s.beats.length) + " موضوعاً");
 }
+
+// ===== شجرة الأنساب =====
+let TREE = null;
+function sheetEls() {
+  let sh = $("tsh");
+  if (!sh) {
+    document.body.insertAdjacentHTML("beforeend", `<div class="tbd" id="tbd"></div><div class="tsh" id="tsh" role="dialog" aria-modal="true"></div>`);
+    sh = $("tsh");
+  }
+  return sh;
+}
+function showSheet(id, mini) {
+  const sh = sheetEls();
+  sh.innerHTML = T.card(id, mini);
+  sh.classList.toggle("intree", !mini);
+  sh.classList.add("on"); $("tbd").classList.toggle("on", mini); sh.scrollTop = 0;
+}
+function closeSheet() {
+  const sh = $("tsh"); if (!sh) return;
+  sh.classList.remove("on"); $("tbd").classList.remove("on");
+}
+function renderTree(focus) {
+  const cl = Object.entries(T.CLANS);
+  $("app").innerHTML = `<div class="tpage">
+    <div class="tbar"><button class="back" id="bk" type="button">→ رجوع</button>
+      <div class="srch"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="tq" type="search" placeholder="ابحث عن شخص أو قبيلة…" autocomplete="off"></div></div>
+    <div class="tres" id="tres"></div>
+    <div class="cats tcl">${cl.map(([k, [t, c]]) => `<button class="chip2" type="button" data-tcl="${k}" style="--cc:${c}"><i></i>${t}</button>`).join("")}</div>
+    <div class="tcv" id="tcv"></div>
+    <div class="tzm"><button class="ib" type="button" data-z="1.35" aria-label="تكبير">+</button><button class="ib" type="button" data-z="0.74" aria-label="تصغير">−</button><button class="ib" type="button" id="tpr" aria-label="النبي ﷺ">ﷺ</button><button class="ib" type="button" id="tfit" aria-label="الشجرة كاملة">⤢</button></div>
+    <div class="tsrc">المصدر: سيرة ابن هشام والأحاديث الصحيحة · الخط المتقطع: بينهما آباء لم يُذكروا</div></div>`;
+  TREE = T.mount($("tcv"), { onSelect: id => showSheet(id, false) });
+  if (focus && T.N[focus]) TREE.select(focus, { y: .32, now: true, k: .95 });
+  else TREE.focus("muhammad", .62, .45, true);
+}
+function treeClick(ev) {
+  const t = ev.target;
+  if (t.closest(".tx") || t.closest("#tbd")) { closeSheet(); if (TREE && document.body.classList.contains("treepage")) TREE.select(null); return true; }
+  const tp = t.closest("[data-tp]");
+  if (tp) {
+    ev.preventDefault();
+    const id = tp.dataset.tp;
+    if (document.body.classList.contains("treepage") && TREE) { $("tres").innerHTML = ""; const q = $("tq"); if (q) { q.value = ""; q.blur(); } TREE.select(id, { y: .32 }); }
+    else showSheet(id, true);
+    return true;
+  }
+  if (!document.body.classList.contains("treepage") || !TREE) return false;
+  const z = t.closest("[data-z]"); if (z) { TREE.zoom(+z.dataset.z); return true; }
+  if (t.closest("#tpr")) { closeSheet(); TREE.select("muhammad", { y: .32 }); return true; }
+  if (t.closest("#tfit")) { closeSheet(); TREE.select(null); TREE.fit(); return true; }
+  const c = t.closest("[data-tcl]");
+  if (c) {
+    const on = !c.classList.contains("on");
+    document.querySelectorAll("[data-tcl]").forEach(b => b.classList.toggle("on", on && b === c));
+    closeSheet(); TREE.clan(on ? c.dataset.tcl : null); return true;
+  }
+  return false;
+}
+document.addEventListener("input", ev => {
+  if (ev.target.id !== "tq") return;
+  const r = T.search(ev.target.value);
+  $("tres").innerHTML = r.map(x => `<button type="button" data-tp="${x.id}"><span class="tdot" style="--cc:${(T.CLANS[x.c] || [])[1]}"></span><b>${esc(x.n)}</b><small>${esc(T.relation(x.id) || x.t || "")}</small></button>`).join("") || (ev.target.value.trim() ? `<p class="empty" style="padding:14px">لا نتائج</p>` : "");
+});
 
 // ===== التنبيهات =====
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
