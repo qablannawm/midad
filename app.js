@@ -7,7 +7,7 @@ if (!DEMO) {
   sb = createClient(C.url, C.key);
 }
 
-import * as T from "./tree.js?v=11";
+import * as T from "./tree.js?v=12";
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -369,7 +369,7 @@ function renderTree(focus) {
     <div class="tsrc">المصدر: سيرة ابن هشام والأحاديث الصحيحة · الخط المتقطع: بينهما آباء لم يُذكروا</div></div>`;
   TREE = T.mount($("tcv"), { onSelect: id => showSheet(id, false) });
   if (focus && T.N[focus]) TREE.select(focus, { y: .32, now: true, k: .95 });
-  else TREE.focus("muhammad", .62, .45, true);
+  else TREE.focus("muhammad", .6, .3, true);
 }
 function treeClick(ev) {
   const t = ev.target;

@@ -1,6 +1,6 @@
 // عامل الخدمة: يحفظ ملفات التطبيق ليشتغل بدون إنترنت
 // غيّر رقم النسخة كل ما عدّلت index.html أو app.js حتى يحدّث المتابعون
-const V = "midad-v11";
+const V = "midad-v12";
 const SHELL = ["./", "index.html", "app.js", "tree.js", "tree-data.js", "config.js", "manifest.json",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png"];
 

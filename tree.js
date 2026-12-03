@@ -16,23 +16,22 @@ const partners = id => LINKS.filter(l => l[0] === id || l[1] === id).map(l => ({
 const anc = x => { const a = []; while (x && x !== ROOT) { a.push(x); x = x.par; } return a; };
 const PROPHET = N.muhammad;
 
-// ===== التخطيط: الجذر يميناً والأبناء يساراً (كما يُقرأ النسب) =====
-const COL = 190, ROW = 52;
+// ===== التخطيط: من الأعلى إلى الأسفل، والإخوة من اليمين إلى اليسار =====
+const COL = 190, ROW = 92, GAP = 14;
 const mctx = document.createElement("canvas").getContext("2d");
 const tw = (t, w) => { mctx.font = `${w} 16px "Markazi Text", serif`; return mctx.measureText(t).width; };
 function layout() {
-  let row = 0;
+  for (const id in N) { const x = N[id]; x.w = Math.min(COL - 18, Math.ceil(Math.max(tw(x.n, 700), x.t ? tw(x.t, 600) * .8 : 0)) + 22); }
+  let edge = 0;                         // الحافة اليسرى لآخر ورقة وُضعت (نتحرك نحو اليسار)
   const lay = (x, d) => {
-    x.depth = d;
-    if (!x.kids.length) x.y = row++ * ROW;
+    x.depth = d; x.y = (d - 1) * ROW;
+    if (!x.kids.length) { x.x = edge - x.w / 2; edge -= x.w + GAP; }
     else {
-      x.kids.forEach((k, i) => { lay(k, d + 1); if (k.kids.length && i < x.kids.length - 1) row += .25; });
-      x.y = (x.kids[0].y + x.kids[x.kids.length - 1].y) / 2;
+      x.kids.forEach((k, i) => { lay(k, d + 1); if (k.kids.length && i < x.kids.length - 1) edge -= GAP * 2; });
+      x.x = (x.kids[0].x + x.kids[x.kids.length - 1].x) / 2;
     }
-    x.x = -(d - 1) * COL;
   };
-  ROOT.kids.forEach(r => { lay(r, 1); row += 1; });
-  for (const id in N) { const x = N[id]; x.w = Math.min(COL - 18, Math.ceil(tw(x.n, 700)) + 22); }
+  ROOT.kids.forEach(r => { lay(r, 1); edge -= GAP * 6; });
 }
 
 // ===== صلة القرابة بالنبي ﷺ =====
@@ -125,18 +124,18 @@ export function mount(el, { onSelect } = {}) {
   if (!ROOT.laid) { layout(); ROOT.laid = 1; }
   const ns = "http://www.w3.org/2000/svg";
   const all = Object.values(N);
-  const minX = Math.min(...all.map(n => n.x)) - COL, maxX = Math.max(...all.map(n => n.x)) + COL;
+  const minX = Math.min(...all.map(n => n.x - n.w / 2)) - 40, maxX = Math.max(...all.map(n => n.x + n.w / 2)) + 40;
   const maxY = Math.max(...all.map(n => n.y)) + ROW;
   let h = `<svg class="tv" xmlns="${ns}"><g class="vp"><g class="lk">`;
   for (const x of all) if (x.par !== ROOT) {
-    const p = x.par, x1 = p.x - p.w / 2, x2 = x.x + x.w / 2, mx = (x1 + x2) / 2;
-    h += `<path data-l="${x.id}" class="${x.g ? "gap" : ""}" d="M${x1},${p.y}C${mx},${p.y} ${mx},${x.y} ${x2},${x.y}"/>`;
+    const p = x.par, y1 = p.y + (p.t ? 22 : 15), y2 = x.y - (x.t ? 22 : 15), my = (y1 + y2) / 2;
+    h += `<path data-l="${x.id}" class="${x.g ? "gap" : ""}" d="M${p.x},${y1}C${p.x},${my} ${x.x},${my} ${x.x},${y2}"/>`;
   }
   h += `</g><g class="ex"></g><g class="nd">`;
   for (const x of all) {
     const col = (CLANS[x.c] || CLANS.quraysh)[1];
     h += `<g class="n ${x.f ? "f" : ""} ${x === PROPHET ? "pr" : ""}" data-id="${x.id}" transform="translate(${x.x},${x.y})" style="--cc:${col}">
-      <rect x="${-x.w / 2}" y="-15" width="${x.w}" height="30" rx="${x.f ? 15 : 8}"/><text dy="5">${esc(x.n)}</text>${x.t ? `<text class="cap" dy="29">${esc(x.t)}</text>` : ""}</g>`;
+      <rect x="${-x.w / 2}" y="${x.t ? -22 : -15}" width="${x.w}" height="${x.t ? 44 : 30}" rx="${x.f ? 15 : 8}"/>${x.t ? `<text dy="-1">${esc(x.n)}</text><text class="cap" dy="15">${esc(x.t)}</text>` : `<text dy="5">${esc(x.n)}</text>`}</g>`;
   }
   el.innerHTML = h + `</g></g></svg>`;
   const svg = el.firstChild, vp = svg.firstChild, ex = vp.children[1];
@@ -154,7 +153,7 @@ export function mount(el, { onSelect } = {}) {
     const k2 = kk || Math.max(k, .85), tx2 = r.width / 2 - x.x * k2, ty2 = r.height * yFrac - x.y * k2;
     if (now) { k = k2; tx = tx2; ty = ty2; apply(); } else anim(k2, tx2, ty2);
   };
-  const fit = () => { const r = svg.getBoundingClientRect(); const k2 = clampK(Math.min(r.width / (maxX - minX), r.height / maxY)); anim(k2, r.width / 2 - (minX + maxX) / 2 * k2, (r.height - maxY * k2) / 2); };
+  const fit = () => { const r = svg.getBoundingClientRect(); const k2 = clampK(Math.min(r.width / (maxX - minX), r.height / (maxY + ROW))); anim(k2, r.width / 2 - (minX + maxX) / 2 * k2, (r.height - (maxY - ROW) * k2) / 2 + 20 * k2); };
 
   // التظليل: مسار الصلة بالنبي ﷺ + الصلات بالزواج
   const select = (id, o = {}) => {
@@ -171,8 +170,8 @@ export function mount(el, { onSelect } = {}) {
     let eh = "";
     for (const pt of partners(id)) {
       const y = N[pt.id]; svg.querySelector(`[data-id="${y.id}"]`)?.classList.add("on");
-      const dx = Math.abs(x.x - y.x), bend = Math.max(60, dx * .25);
-      eh += `<path d="M${x.x},${x.y}C${x.x - bend},${x.y + (y.y - x.y) / 3} ${y.x + bend},${y.y - (y.y - x.y) / 3} ${y.x},${y.y}"/>`;
+      const bend = Math.max(70, Math.abs(x.x - y.x) * .12), by = Math.max(x.y, y.y) + bend;
+      eh += `<path d="M${x.x},${x.y + 15}C${x.x},${by} ${y.x},${by} ${y.x},${y.y + 15}"/>`;
     }
     ex.innerHTML = eh;
     svg.querySelector(`[data-id="${id}"]`)?.classList.add("sel", "on");
@@ -223,7 +222,7 @@ export function mount(el, { onSelect } = {}) {
       xs.forEach(n => { svg.querySelector(`[data-id="${n.id}"]`)?.classList.add("on"); if (xs.includes(n.par)) svg.querySelector(`[data-l="${n.id}"]`)?.classList.add("on"); });
       svg.classList.add("dim");
       const r = svg.getBoundingClientRect();
-      const x0 = Math.min(...xs.map(n => n.x)) - COL / 2, x1 = Math.max(...xs.map(n => n.x)) + COL / 2, y0 = Math.min(...xs.map(n => n.y)) - ROW, y1 = Math.max(...xs.map(n => n.y)) + ROW;
+      const x0 = Math.min(...xs.map(n => n.x - n.w / 2)) - 30, x1 = Math.max(...xs.map(n => n.x + n.w / 2)) + 30, y0 = Math.min(...xs.map(n => n.y)) - ROW / 2, y1 = Math.max(...xs.map(n => n.y)) + ROW / 2;
       const k2 = clampK(Math.min(r.width / (x1 - x0), r.height * .8 / (y1 - y0), 1.1));
       anim(k2, r.width / 2 - (x0 + x1) / 2 * k2, r.height * .45 - (y0 + y1) / 2 * k2);
     }
