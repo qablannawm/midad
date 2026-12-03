@@ -102,7 +102,6 @@ function renderHome() {
   let h = timelineHTML();
   h += `<div class="hero"><img src="img/banner.webp" alt="مداد السيرة" width="1200" height="780"><p>${mode === "kids" ? "قصة النبي ﷺ مصوَّرةً للأطفال" : "سيرة النبي ﷺ كما رواها ابن هشام"}</p></div>`;
   if (lastEp) h += `<button class="cont" data-ep="${lastEp.id}" data-b="${last.b}" type="button"><span class="n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>تابع من حيث توقفت</b><small>${esc(lastEp.title)}</small></span></button>`;
-  h += `<a class="cont tree-in" href="#tree"><span class="n"><svg class="ic" aria-hidden="true"><use href="#i-tree"/></svg></span><span><b>شجرة الأنساب</b><small>القبائل والشخصيات، وصلة كل منهم بالنبي ﷺ</small></span></a>`;
   h += pushBox();
   if (admin) h += `<div class="adm"><b>لوحة التحكم</b> · مسجّل كمشرف<div class="row"><button class="btn" id="imp" type="button">استيراد المحتوى من seed</button><button class="btn" id="out" type="button">خروج</button></div></div>`;
   const parts = [...new Set(EPS.map(e => e.part))];
@@ -164,7 +163,7 @@ async function renderEpisode(id, focus) {
   let h = `<button class="back" id="bk" type="button">→ كل الحلقات</button>
   <h2 class="eh">${esc(e.title)}</h2><div class="when">${esc(e.when_txt)}</div>
   ${kids ? "" : `<p class="hook">${esc(e.hook)}</p>`}
-  <div class="acts"><a class="btn" href="#tree"><svg class="ic" aria-hidden="true"><use href="#i-tree"/></svg> شجرة الأنساب</a>${/^https:\/\//.test(e.yt || "") ? `<a class="btn yt" href="${esc(e.yt)}" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> شاهد الحلقة</a>` : ""}</div>`;
+  <div class="acts">${/^https:\/\//.test(e.yt || "") ? `<a class="btn yt" href="${esc(e.yt)}" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> شاهد الحلقة</a>` : ""}</div>`;
   if (admin) h += `<div class="adm"><b>إعدادات الحلقة</b>
     <div class="row"><button class="btn ${e.published ? "on" : ""}" id="pub" type="button">${e.published ? "✓ منشورة" : "انشر الحلقة"}</button>
     ${e.published ? `<button class="btn" id="ntf" type="button">📣 أرسل تنبيهاً للمتابعين</button>` : ""}
