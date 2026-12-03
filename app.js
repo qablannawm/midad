@@ -100,7 +100,7 @@ function renderHome() {
   const lastEp = last && EPS.find(e => e.id === last.id && e.published);
   let h = timelineHTML();
   h += `<div class="hero"><img src="img/banner.webp" alt="مداد السيرة" width="1200" height="780"><p>${mode === "kids" ? "قصة النبي ﷺ مصوَّرةً للأطفال" : "سيرة النبي ﷺ كما رواها ابن هشام"}</p></div>`;
-  if (lastEp) h += `<button class="cont" data-ep="${lastEp.id}" data-b="${last.b}" type="button"><span class="n">▶</span><span><b>تابع من حيث توقفت</b><small>${esc(lastEp.title)}</small></span></button>`;
+  if (lastEp) h += `<button class="cont" data-ep="${lastEp.id}" data-b="${last.b}" type="button"><span class="n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>تابع من حيث توقفت</b><small>${esc(lastEp.title)}</small></span></button>`;
   h += pushBox();
   if (admin) h += `<div class="adm"><b>لوحة التحكم</b> · مسجّل كمشرف<div class="row"><button class="btn" id="imp" type="button">استيراد المحتوى من seed</button><button class="btn" id="out" type="button">خروج</button></div></div>`;
   const parts = [...new Set(EPS.map(e => e.part))];
@@ -138,7 +138,7 @@ function renderList() {
     const ahead = EPS.indexOf(e) > reachIdx;
     h += `<button class="card ${open ? "" : "locked"} ${ahead ? "ahead" : "reached"} ${e.optional ? "opt" : ""}" ${open ? `data-ep="${e.id}"` : "disabled"} type="button">
       <span class="age">${ageChip(e)}</span>
-      <span class="cimg">${open ? `<img src="${cover(e)}" alt="" loading="lazy" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">` : ""}<span class="ph">${open ? "" : "🔒"}</span></span>
+      <span class="cimg">${open ? `<img src="${cover(e)}" alt="" loading="lazy" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">` : ""}<span class="ph">${open ? "" : `<svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>`}</span></span>
       <span class="ctx"><b>${e.optional ? "حلقة إضافية" : "الحلقة " + AR(nums[e.id])} · ${esc(e.title)}</b>
       <small>${open ? esc(e.when_txt) : "تُفتح مع نزول الحلقة"}</small>${tag ? `<em>${tag}</em>` : ""}</span></button>`;
   }
@@ -162,13 +162,13 @@ async function renderEpisode(id, focus) {
   let h = `<button class="back" id="bk" type="button">→ كل الحلقات</button>
   <h2 class="eh">${esc(e.title)}</h2><div class="when">${esc(e.when_txt)}</div>
   ${kids ? "" : `<p class="hook">${esc(e.hook)}</p>`}
-  <div class="acts">${/^https:\/\//.test(e.yt || "") ? `<a class="btn yt" href="${esc(e.yt)}" target="_blank" rel="noopener">▶ شاهد الحلقة</a>` : ""}</div>`;
+  <div class="acts">${/^https:\/\//.test(e.yt || "") ? `<a class="btn yt" href="${esc(e.yt)}" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> شاهد الحلقة</a>` : ""}</div>`;
   if (admin) h += `<div class="adm"><b>إعدادات الحلقة</b>
     <div class="row"><button class="btn ${e.published ? "on" : ""}" id="pub" type="button">${e.published ? "✓ منشورة" : "انشر الحلقة"}</button>
     ${e.published ? `<button class="btn" id="ntf" type="button">📣 أرسل تنبيهاً للمتابعين</button>` : ""}
     <button class="btn ${e.kids_ready ? "on" : ""}" id="kr" type="button">${e.kids_ready ? "✓ نسخة الأطفال جاهزة" : "نسخة الأطفال غير جاهزة"}</button></div>
     <label>رابط يوتيوب</label><input id="yt" type="url" value="${esc(e.yt)}"><div class="row"><button class="btn" id="ytS" type="button">حفظ الرابط</button></div></div>`;
-  if (kids && !list.length) h += `<div class="empty"><div class="lock">🌙</div>نسخة الأطفال لهذه الحلقة قادمة قريباً</div>`;
+  if (kids && !list.length) h += `<div class="empty"><div class="lock"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></div>نسخة الأطفال لهذه الحلقة قادمة قريباً</div>`;
   if (kids && list.length) h += kidsPager(list);
   else h += list.map(b => beatHTML(b, kids)).join("");
   $("app").innerHTML = h;
@@ -339,13 +339,13 @@ const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && windo
 const FM = NATIVE ? window.Capacitor.Plugins.FirebaseMessaging : null;
 function pushBox() {
   if (store.get("push", false)) return "";
-  if (NATIVE) return FM ? `<button class="cont" id="push" type="button"><span class="n">🔔</span><span><b>نبّهني بكل حلقة جديدة</b><small>تنبيه واحد فقط عند نزول كل حلقة</small></span></button>` : "";
+  if (NATIVE) return FM ? `<button class="cont" id="push" type="button"><span class="n"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg></span><span><b>نبّهني بكل حلقة جديدة</b><small>تنبيه واحد فقط عند نزول كل حلقة</small></span></button>` : "";
   if (!C.firebase || !C.vapidKey) return "";
   if (isIOS && !standalone)
-    return `<div class="cont" style="cursor:default"><span class="n">🔔</span><span><b>أتودّ أن يصلك تنبيه بكل حلقة جديدة؟</b><small>اضغط زر المشاركة ⬆️ في Safari، ثم «إضافة إلى الشاشة الرئيسية»، وافتح التطبيق من هناك.</small></span></div>`;
+    return `<div class="cont" style="cursor:default"><span class="n"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg></span><span><b>أتودّ أن يصلك تنبيه بكل حلقة جديدة؟</b><small>اضغط زر المشاركة في Safari، ثم «إضافة إلى الشاشة الرئيسية»، وافتح التطبيق من هناك.</small></span></div>`;
   if (!("Notification" in window) || !("serviceWorker" in navigator)) return "";
   if (Notification.permission === "denied") return "";
-  return `<button class="cont" id="push" type="button"><span class="n">🔔</span><span><b>نبّهني بكل حلقة جديدة</b><small>تنبيه واحد فقط عند نزول كل حلقة</small></span></button>`;
+  return `<button class="cont" id="push" type="button"><span class="n"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg></span><span><b>نبّهني بكل حلقة جديدة</b><small>تنبيه واحد فقط عند نزول كل حلقة</small></span></button>`;
 }
 async function enablePush() {
   if (NATIVE) return enableNativePush();
