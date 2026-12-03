@@ -73,28 +73,84 @@ const paras = t => esc(t).split("\n").map(l => l.trim() === "⸻" ? "<hr>" : l.t
 
 const ageChip = e => e.age_a == null ? "" : e.age_a < 0 ? "قبل<br>المولد" : e.age_a === 0 ? "المولد" : `<b>${AR(e.age_a)}</b>سنة`;
 const cover = e => `img/${e.id}-cover.webp`;
+let Q = "", CAT = "all";
+const norm = t => String(t || "").replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase();
+const epNum = () => { let n = 0; const m = {}; for (const e of EPS) { if (!e.optional) n++; m[e.id] = e.optional ? null : n; } return m; };
+const ageTxt = e => e.age_a == null ? "" : e.age_a < 0 ? "قبل المولد" : e.age_a === 0 ? "عام المولد" : `عمره ${AR(e.age_a)} ${e.age_a > 10 ? "سنة" : e.age_a > 2 ? "سنوات" : "سنة"}`;
+
+function timelineHTML() {
+  const seen = new Set(store.get("seen", []));
+  const last = store.get("last", null);
+  const nums = epNum();
+  const cur = last && EPS.find(e => e.id === last.id);
+  const pubCount = EPS.filter(e => e.published && !e.optional).length;
+  let h = `<div class="tl" aria-label="خطّ السيرة"><div class="tlh"><b>${cur ? "وصلتَ إلى الحلقة " + AR(nums[cur.id] || "") : "ابدأ رحلتك في السيرة"}</b><small>${cur ? esc(ageTxt(cur)) + " · " : ""}قرأتَ ${AR(seen.size)} من ${AR(pubCount)} ${pubCount > 2 && pubCount < 11 ? "حلقات" : "حلقة"}</small></div><div class="tls" id="tls"><div class="tlr">`;
+  let part = -1;
+  for (const e of EPS) {
+    if (e.part !== part) { part = e.part; h += `<span class="tlp">${esc(PARTS[part] || "")}</span>`; }
+    const open = e.published || admin;
+    const cls = [open ? "" : "lk", seen.has(e.id) ? "sn" : "", cur && cur.id === e.id ? "cur" : "", e.optional ? "op" : ""].join(" ");
+    h += `<button class="tld ${cls}" ${open ? `data-ep="${e.id}"` : "disabled"} type="button" title="${esc(e.title)}"><i></i><small>${e.age_a == null ? "" : e.age_a < 0 ? "قبل" : AR(e.age_a)}</small></button>`;
+  }
+  return h + `</div></div></div>`;
+}
+
 function renderHome() {
   const last = store.get("last", null);
   const lastEp = last && EPS.find(e => e.id === last.id && e.published);
-  let h = "";
+  let h = timelineHTML();
+  h += `<div class="hero"><img src="img/banner.webp" alt="مداد السيرة" width="1200" height="780"><p>${mode === "kids" ? "قصة النبي ﷺ مصوَّرةً للأطفال" : "سيرة النبي ﷺ كما رواها ابن هشام"}</p></div>`;
   if (lastEp) h += `<button class="cont" data-ep="${lastEp.id}" data-b="${last.b}" type="button"><span class="n">▶</span><span><b>تابع من حيث توقفت</b><small>${esc(lastEp.title)}</small></span></button>`;
   h += pushBox();
   if (admin) h += `<div class="adm"><b>لوحة التحكم</b> · مسجّل كمشرف<div class="row"><button class="btn" id="imp" type="button">استيراد المحتوى من seed</button><button class="btn" id="out" type="button">خروج</button></div></div>`;
-  h += `<div class="life">`;
-  let part = -1, num = 0;
-  for (const e of EPS) {
+  const parts = [...new Set(EPS.map(e => e.part))];
+  const cats = [["all", "الكل"], ["open", "المتاحة"], ...(mode === "kids" ? [["kids", "مصوّرة للأطفال"]] : []), ...parts.map(p => ["p" + p, PARTS[p] || ""])];
+  h += `<div class="srch"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="ابحث عن حدث، أو شخص، أو مكان…" value="${esc(Q)}" autocomplete="off"></div>
+  <div class="cats" id="chips">${cats.map(([k, t]) => `<button class="chip2 ${CAT === k ? "on" : ""}" data-cat="${k}" type="button">${esc(t)}</button>`).join("")}</div>
+  <div id="list"></div>`;
+  $("app").innerHTML = h;
+  renderList();
+  const t = $("tls"), c = t && t.querySelector(".cur");
+  if (c) c.scrollIntoView({ block: "nearest", inline: "center" });
+}
+
+function beatText(id) { return store.get("beats:" + id, []).map(b => (b.title || "") + " " + (b.kid_title || "")).join(" "); }
+function renderList() {
+  const q = norm(Q.trim());
+  const nums = epNum();
+  const match = e => {
+    if (CAT === "open" && !(e.published || admin)) return false;
+    if (CAT === "kids" && !(e.published && e.kids_ready)) return false;
+    if (CAT[0] === "p" && e.part !== +CAT.slice(1)) return false;
+    if (!q) return true;
+    return norm([e.title, e.hook, e.when_txt, PARTS[e.part], (e.published || admin) ? beatText(e.id) : ""].join(" ")).includes(q);
+  };
+  const list = EPS.filter(match);
+  const seen = new Set(store.get("seen", []));
+  const lastId = (store.get("last", null) || {}).id;
+  const reachIdx = Math.max(-1, ...EPS.map((e, i) => (seen.has(e.id) || e.id === lastId) ? i : -1));
+  let h = `<div class="life" id="life">`;
+  let part = -1;
+  for (const e of list) {
     if (e.part !== part) { part = e.part; h += `<div class="part">${esc(PARTS[part] || "")}</div>`; }
-    if (!e.optional) num++;
     const open = e.published || admin;
     const tag = admin && !e.published ? "مسودة" : mode === "kids" && e.published && !e.kids_ready ? "للكبار الآن" : "";
-    h += `<button class="card ${open ? "" : "locked"} ${e.optional ? "opt" : ""}" ${open ? `data-ep="${e.id}"` : "disabled"} type="button">
+    const ahead = EPS.indexOf(e) > reachIdx;
+    h += `<button class="card ${open ? "" : "locked"} ${ahead ? "ahead" : "reached"} ${e.optional ? "opt" : ""}" ${open ? `data-ep="${e.id}"` : "disabled"} type="button">
       <span class="age">${ageChip(e)}</span>
       <span class="cimg">${open ? `<img src="${cover(e)}" alt="" loading="lazy" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">` : ""}<span class="ph">${open ? "" : "🔒"}</span></span>
-      <span class="ctx"><b>${e.optional ? "حلقة إضافية" : "الحلقة " + AR(num)} · ${esc(e.title)}</b>
+      <span class="ctx"><b>${e.optional ? "حلقة إضافية" : "الحلقة " + AR(nums[e.id])} · ${esc(e.title)}</b>
       <small>${open ? esc(e.when_txt) : "تُفتح مع نزول الحلقة"}</small>${tag ? `<em>${tag}</em>` : ""}</span></button>`;
   }
-  $("app").innerHTML = h + `</div>`;
+  if (!list.length) h += `<p class="empty">لا توجد نتائج. جرّب كلمة أخرى.</p>`;
+  $("list").innerHTML = h + `</div>`;
+  requestAnimationFrame(() => {
+    const life = $("life"); if (!life) return;
+    const r = [...life.querySelectorAll(".card.reached")].pop();
+    life.style.setProperty("--fill", r ? (r.offsetTop + 40) + "px" : "0px");
+  });
 }
+document.addEventListener("input", ev => { if (ev.target.id === "q") { Q = ev.target.value; renderList(); } });
 
 async function renderEpisode(id, focus) {
   const e = EPS.find(x => x.id === id);
@@ -118,6 +174,7 @@ async function renderEpisode(id, focus) {
   $("app").innerHTML = h;
   if (kids) bindPager();
   store.set("last", { id, b: focus ?? 0 });
+  { const seen = store.get("seen", []); if (!seen.includes(id)) { seen.push(id); store.set("seen", seen); } }
   if (focus != null) { const d = document.querySelector(`[data-i="${focus}"]`); if (d) { if (d.tagName === "DETAILS") { d.open = true; d.scrollIntoView({ block: "start" }); } else d.scrollIntoView({ block: "nearest", inline: "start" }); } }
   else scrollTo(0, 0);
 }
@@ -191,6 +248,8 @@ async function checkAdmin() {
 
 // ===== الأحداث =====
 document.addEventListener("click", async ev => {
+  const ch = ev.target.closest("[data-cat]");
+  if (ch) { CAT = ch.dataset.cat; document.querySelectorAll("[data-cat]").forEach(b => b.classList.toggle("on", b === ch)); renderList(); return; }
   const t = ev.target;
   const ep = t.closest("[data-ep]");
   if (ep) { location.hash = ep.dataset.ep + (ep.dataset.b ? ":" + ep.dataset.b : ""); return; }
@@ -323,6 +382,8 @@ if (FM) FM.addListener("notificationActionPerformed", (ev) => {
 addEventListener("hashchange", route);
 if (DEMO) $("demo").innerHTML = `<div class="demo">وضع التجربة: البيانات من الملف المحلي</div>`;
 setFs(fs);
+const setHH = () => document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight + "px");
+setHH(); addEventListener("resize", setHH);
 document.body.classList.toggle("kids", mode === "kids");
 $("mA").classList.toggle("on", mode === "adult"); $("mK").classList.toggle("on", mode === "kids");
 try { await checkAdmin(); await fetchEpisodes(); } catch { $("app").innerHTML = `<p class="empty">تعذّر الاتصال. تأكد من الإنترنت.</p>`; }

@@ -25,11 +25,34 @@ header h1{font:700 22px/1 "Markazi Text",serif;margin:0;flex:1;color:#C9B27C;cur
 .seg button.on{background:#C9A65E;color:#14120F;font-weight:700}
 .ib{border:0;background:#2A2520;color:#F1EADB;width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:14px}
 main{max-width:720px;margin:0 auto;padding:16px}
+.tl{margin:-16px -16px 0;padding:10px 16px 8px;background:#14120F;border-bottom:1px solid var(--line);position:sticky;top:var(--hh,56px);z-index:4}
+.tlh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.tlh b{font-size:16px;color:var(--gold);font-weight:700}.tlh small{font-size:13px;color:var(--soft)}
+.tls{overflow-x:auto;scrollbar-width:none;margin-top:6px}.tls::-webkit-scrollbar{display:none}
+.tlr{display:flex;align-items:flex-end;gap:2px;min-width:max-content;position:relative;padding:14px 4px 0}
+.tlr:before{content:"";position:absolute;inset-inline:0;top:23px;border-top:2px solid var(--line)}
+.tlp{position:relative;font-size:12px;color:var(--soft);white-space:nowrap;padding:0 8px;align-self:flex-start;margin-top:-14px;border-inline-start:1px solid var(--line)}
+.tld{position:relative;border:0;background:none;padding:0 3px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--soft);min-width:26px}
+.tld i{width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--line);display:block}
+.tld small{font-size:11px;line-height:1}
+.tld.sn i{background:var(--gold);border-color:var(--gold)}.tld.cur i{width:18px;height:18px;margin:-3px 0;background:var(--gold);border-color:#E6DCCB;box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 30%,transparent)}
+.tld.cur small{color:var(--gold);font-weight:700}.tld.lk{opacity:.45;cursor:default}.tld.op i{width:8px;height:8px}
+.srch{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin:14px 0 8px}
+.srch svg{width:18px;height:18px;color:var(--soft);flex:none}.srch input{flex:1;border:0;background:none;padding:11px 0;font-size:17px;outline:none;color:var(--ink)}
+.cats{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;margin:0 -16px;padding-inline:16px}.cats::-webkit-scrollbar{display:none}
+.chip2{flex:none;border:1px solid var(--line);background:none;color:var(--soft);border-radius:999px;padding:5px 13px;font-size:15px;cursor:pointer;white-space:nowrap}.chip2.on{background:var(--gold);border-color:var(--gold);color:#14120F;font-weight:700}
+header h1 img{height:30px;width:auto;display:block}
+
+.hero{position:relative;margin:0 -16px 6px;overflow:hidden}.hero img{display:block;width:100%;height:auto;aspect-ratio:1200/780;object-fit:cover}.hero p{position:absolute;left:0;right:0;bottom:10px;margin:0;text-align:center;font:500 19px/1.4 "Markazi Text",serif;color:#E6DCCB;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+@media(min-width:721px){.hero{margin:0 0 8px;border-radius:16px}}
+
 .cont{display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:var(--panel);color:var(--ink);border:1px solid var(--gold);border-radius:14px;padding:12px 14px;margin:8px 0;cursor:pointer}
 .cont .n{width:34px;height:34px;border-radius:50%;background:var(--gold);color:var(--bg);display:grid;place-items:center;flex:none}
 .cont b{display:block}.cont small{font-size:13px;opacity:.85}
 .life{position:relative;margin-top:14px;padding-inline-start:58px}
-.life:before{content:"";position:absolute;inset-inline-start:24px;top:6px;bottom:6px;border-inline-start:2px solid var(--gold);opacity:.55}
+.life:before{content:"";position:absolute;z-index:0;inset-inline-start:24px;top:6px;bottom:6px;border-inline-start:2px dashed var(--line)}
+.life:after{content:"";position:absolute;z-index:0;inset-inline-start:24px;top:6px;height:var(--fill,0px);border-inline-start:2px solid var(--gold);transition:height .4s}
+.life>*{position:relative;z-index:1}
+.card .age{background:var(--bg)}.card.ahead .age{color:var(--soft);border-color:var(--line)}
 .part{position:relative;font:700 19px/1.4 "Markazi Text",serif;color:var(--gold);margin:22px 0 10px}
 .part:before{content:"";position:absolute;inset-inline-start:-40px;top:9px;width:14px;height:14px;border-radius:50%;background:var(--gold)}
 .card{position:relative;display:block;width:100%;text-align:start;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:0;margin:0 0 16px;overflow:hidden;cursor:pointer;color:var(--ink)}
@@ -40,7 +63,7 @@ main{max-width:720px;margin:0 auto;padding:16px}
 .cimg .ph{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;color:var(--gold)}
 .ctx{display:block;padding:10px 14px 12px}.ctx b{display:block;font:700 18px/1.5 "Markazi Text",serif}
 .ctx small{color:var(--soft);font-size:13px}.ctx em{float:inline-end;font-style:normal;font-size:12px;color:var(--terra)}
-.card.locked{opacity:.55;cursor:default}.card.opt .ctx b{font-size:16px}
+.card.locked{cursor:default;background:color-mix(in srgb,var(--panel) 70%,var(--bg))}.card.locked .ctx,.card.locked .cimg{opacity:.5}.card.opt .ctx b{font-size:16px}
 .book{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0}
 .book::-webkit-scrollbar{display:none}
 .page{flex:0 0 100%;scroll-snap-align:start;padding:0 16px;box-sizing:border-box}
@@ -117,10 +140,11 @@ body.kids .bt h3{font-size:19px}
 <symbol id="i-trench" viewBox="0 0 24 24"><path d="M2 9h6l2 8h4l2-8h6M5 6l2 3M19 6l-2 3M10 21h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></symbol>
 <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
 <symbol id="i-pen" viewBox="0 0 24 24"><path d="M20 4c-6 1-11 6-13 13l-2 3 3-2c7-2 12-7 12-14zM7 17l5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
 </defs></svg>
 
 <header>
-  <h1 id="home">مداد السيرة</h1>
+  <h1 id="home"><img src="icons/logo-h.png" alt="مداد السيرة" width="141" height="30"></h1>
   <div class="seg" role="group" aria-label="النسخة"><button id="mA" type="button">كبار</button><button id="mK" type="button">أطفال</button></div>
   <button class="ib" id="fs" type="button" aria-label="حجم الخط">أ+</button>
 </header>
@@ -128,7 +152,7 @@ body.kids .bt h3{font-size:19px}
 <main id="app"><p class="empty">جارٍ التحميل…</p></main>
 <footer class="ft"><a href="privacy.html">سياسة الخصوصية</a></footer>
 <div class="toast" id="toast"></div>
-<script src="config.js?v=7"></script>
-<script type="module" src="app.js?v=7"></script>
+<script src="config.js?v=9"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>
