@@ -115,8 +115,8 @@ body.kids .bt h3{font-size:19px}
 /* ===== شجرة الأنساب ===== */
 .pn{all:unset;cursor:pointer;border-bottom:1.5px dotted var(--gold);-webkit-tap-highlight-color:transparent}
 .pn:active{background:color-mix(in srgb,var(--gold) 25%,transparent)}
-#trb{display:grid;place-items:center;color:inherit;text-decoration:none}#trb .ic{width:20px;height:20px}body.treepage #trb{background:var(--gold);color:#14120F}
-@media (max-width:380px){header{gap:7px;padding-inline:12px}header h1 img{height:26px}}
+.srow{display:flex;gap:8px;align-items:stretch;margin:14px 0 8px}.srow .srch{flex:1;margin:0}
+.sic{flex:none;width:48px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--gold);text-decoration:none}.sic .ic{width:22px;height:22px}
 body.treepage main{max-width:none;padding:0}body.treepage .ft{display:none}
 .tpage{position:relative;height:calc(100dvh - var(--hh,56px));display:flex;flex-direction:column;overflow:hidden}
 .tbar{display:flex;align-items:center;gap:10px;padding:8px 14px 0}.tbar .srch{flex:1;margin:0}.tbar .back{flex:none}
@@ -212,15 +212,14 @@ body.treepage main{max-width:none;padding:0}body.treepage .ft{display:none}
 <header>
   <h1 id="home"><img src="icons/logo-h.png" alt="مداد السيرة" width="141" height="30"></h1>
   <div class="seg" role="group" aria-label="النسخة"><button id="mA" type="button">كبار</button><button id="mK" type="button">أطفال</button></div>
-  <a class="ib" id="trb" href="#tree" aria-label="شجرة الأنساب" title="شجرة الأنساب"><svg class="ic" aria-hidden="true"><use href="#i-tree"/></svg></a>
   <button class="ib" id="fs" type="button" aria-label="حجم الخط">أ+</button>
 </header>
 <div id="demo"></div>
 <main id="app"><p class="empty">جارٍ التحميل…</p></main>
 <footer class="ft"><a href="privacy.html">سياسة الخصوصية</a></footer>
 <div class="toast" id="toast"></div>
-<script src="config.js?v=14"></script>
-<script type="module" src="app.js?v=14"></script>
+<script src="config.js?v=15"></script>
+<script type="module" src="app.js?v=15"></script>
 <script>/* إذا علق التحميل بعد تحديث (تبديل عامل الخدمة)، أعد التحميل مرة واحدة */
 setTimeout(function(){var a=document.getElementById("app");if(a&&a.querySelector("p.empty")&&/التحميل/.test(a.textContent)&&!sessionStorage.getItem("midadRl")){sessionStorage.setItem("midadRl","1");location.reload();}},7000);</script>
 </body>

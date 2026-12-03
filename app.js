@@ -106,7 +106,7 @@ function renderHome() {
   if (admin) h += `<div class="adm"><b>لوحة التحكم</b> · مسجّل كمشرف<div class="row"><button class="btn" id="imp" type="button">استيراد المحتوى من seed</button><button class="btn" id="out" type="button">خروج</button></div></div>`;
   const parts = [...new Set(EPS.map(e => e.part))];
   const cats = [["all", "الكل"], ["open", "المتاحة"], ...(mode === "kids" ? [["kids", "مصوّرة للأطفال"]] : []), ...parts.map(p => ["p" + p, PARTS[p] || ""])];
-  h += `<div class="srch"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="ابحث عن حدث، أو شخص، أو مكان…" value="${esc(Q)}" autocomplete="off"></div>
+  h += `<div class="srow"><div class="srch"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="ابحث عن حدث أو شخص…" value="${esc(Q)}" autocomplete="off"></div><a class="sic" href="#tree" aria-label="شجرة الأنساب" title="شجرة الأنساب"><svg class="ic" aria-hidden="true"><use href="#i-tree"/></svg></a></div>
   <div class="cats" id="chips">${cats.map(([k, t]) => `<button class="chip2 ${CAT === k ? "on" : ""}" data-cat="${k}" type="button">${esc(t)}</button>`).join("")}</div>
   <div id="list"></div>`;
   $("app").innerHTML = h;
