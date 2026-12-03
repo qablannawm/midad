@@ -8,6 +8,7 @@ if (!DEMO) {
 }
 
 import * as T from "./tree.js?v=13";
+import * as M from "./map.js?v=1";
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -106,11 +107,13 @@ function renderHome() {
   if (admin) h += `<div class="adm"><b>لوحة التحكم</b> · مسجّل كمشرف<div class="row"><button class="btn" id="imp" type="button">استيراد المحتوى من seed</button><button class="btn" id="out" type="button">خروج</button></div></div>`;
   const parts = [...new Set(EPS.map(e => e.part))];
   const cats = [["all", "الكل"], ["open", "المتاحة"], ...(mode === "kids" ? [["kids", "مصوّرة للأطفال"]] : []), ...parts.map(p => ["p" + p, PARTS[p] || ""])];
-  h += `<div class="srow"><div class="srch"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="ابحث عن حدث أو شخص…" value="${esc(Q)}" autocomplete="off"></div><a class="sic" href="#tree" aria-label="شجرة الأنساب" title="شجرة الأنساب"><svg class="ic" aria-hidden="true"><use href="#i-tree"/></svg></a></div>
+  h += `<div class="srow"><div class="srch"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="ابحث عن حدث أو شخص…" value="${esc(Q)}" autocomplete="off"></div><button class="sic ${EMB === "tree" ? "on" : ""}" type="button" data-emb="tree" aria-label="شجرة الأنساب" aria-pressed="${EMB === "tree"}"><svg class="ic" aria-hidden="true"><use href="#i-tree"/></svg></button><button class="sic ${EMB === "map" ? "on" : ""}" type="button" data-emb="map" aria-label="خريطة السيرة" aria-pressed="${EMB === "map"}"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg></button></div>
+  <div id="emb" class="emb ${EMB ? "open" : ""}"></div>
   <div class="cats" id="chips">${cats.map(([k, t]) => `<button class="chip2 ${CAT === k ? "on" : ""}" data-cat="${k}" type="button">${esc(t)}</button>`).join("")}</div>
   <div id="list"></div>`;
   $("app").innerHTML = h;
   renderList();
+  openEmb(EMB);
   const t = $("tls"), c = t && t.querySelector(".cur");
   if (c) c.scrollIntoView({ block: "nearest", inline: "center" });
 }
@@ -228,8 +231,10 @@ function editorHTML(b) {
 function route() {
   const [id, b] = location.hash.slice(1).split(":");
   closeSheet();
-  document.body.classList.toggle("treepage", id === "tree" || id === "tribes");
+  document.body.classList.toggle("treepage", id === "tree" || id === "tribes" || id === "map");
+  TREE = MAP = null;
   if (id === "tree" || id === "tribes") return renderTree(b, id === "tribes");
+  if (id === "map") return renderMap(b);
   if (id === "admin") return renderLogin();
   if (id) renderEpisode(id, b != null && b !== "" ? +b : null); else renderHome();
 }
@@ -337,7 +342,9 @@ async function importSeed() {
 }
 
 // ===== شجرة الأنساب =====
-let TREE = null, TMODE = false;
+let TREE = null, TMODE = false, MAP = null, EMB = null;
+const TON = () => !!(TREE && $("tcv"));
+const MON = () => !!(MAP && $("mcv"));
 function sheetEls() {
   let sh = $("tsh");
   if (!sh) {
@@ -346,11 +353,17 @@ function sheetEls() {
   }
   return sh;
 }
+// في اللوحة المضمّنة: نرفع اللوحة لأعلى الشاشة حتى لا تغطيها الورقة
+function embTop() {
+  const e = $("emb"); if (!e || !e.classList.contains("open") || document.body.classList.contains("treepage")) return;
+  const hh = document.querySelector("header").offsetHeight;
+  scrollTo({ top: e.getBoundingClientRect().top + scrollY - hh - 6, behavior: "smooth" });
+}
 function showSheet(id, mini) {
   const sh = sheetEls();
   sh.innerHTML = T.card(id, mini);
   sh.classList.toggle("intree", !mini);
-  sh.classList.add("on"); $("tbd").classList.toggle("on", mini); sh.scrollTop = 0;
+  sh.classList.add("on"); $("tbd").classList.toggle("on", mini); sh.scrollTop = 0; if (!mini) embTop();
 }
 function closeSheet() {
   const sh = $("tsh"); if (!sh) return;
@@ -358,20 +371,21 @@ function closeSheet() {
 }
 function showTribe(id) {
   const sh = sheetEls();
-  sh.innerHTML = T.tcard(id); sh.classList.add("intree", "on"); $("tbd").classList.remove("on"); sh.scrollTop = 0;
+  sh.innerHTML = T.tcard(id); sh.classList.add("intree", "on"); $("tbd").classList.remove("on"); sh.scrollTop = 0; embTop();
 }
-function renderTree(focus, tribes) {
-  TMODE = tribes;
+const fullBtn = href => `<a class="sic sm" href="${href}" aria-label="ملء الشاشة"><svg class="ic" aria-hidden="true"><use href="#i-max"/></svg></a>`;
+function renderTree(focus, tribes, box = $("app"), emb = false) {
+  TMODE = tribes; MAP = null;
   const cl = Object.entries(T.CLANS);
-  $("app").innerHTML = `<div class="tpage">
-    <div class="tbar"><button class="back" id="bk" type="button">→ رجوع</button>
+  box.innerHTML = `<div class="tpage ${emb ? "inemb" : ""}">
+    ${emb ? "" : `<div class="tbar"><button class="back" id="bk" type="button">→ رجوع</button>
       <div class="srch"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="tq" type="search" placeholder="ابحث عن ${tribes ? "قبيلة" : "شخص أو قبيلة"}…" autocomplete="off"></div></div>
-    <div class="tres" id="tres"></div>
-    <div class="tmrow"><div class="tmode" role="tablist"><a href="#tribes" role="tab" class="${tribes ? "on" : ""}">القبائل</a><a href="#tree" role="tab" class="${tribes ? "" : "on"}">الأشخاص</a></div>
-    ${tribes ? `<p class="thint">اكبس على قبيلة لتعرف أعلامها</p>` : `<div class="cats tcl">${cl.map(([k, [t, c]]) => `<button class="chip2" type="button" data-tcl="${k}" style="--cc:${c}"><i></i>${t}</button>`).join("")}</div>`}</div>
+    <div class="tres" id="tres"></div>`}
+    <div class="tmrow"><div class="tmode" role="tablist"><button type="button" role="tab" data-tmode="1" class="${tribes ? "on" : ""}">القبائل</button><button type="button" role="tab" data-tmode="0" class="${tribes ? "" : "on"}">الأشخاص</button></div>
+    ${tribes ? `<p class="thint">اكبس على قبيلة لتعرف أعلامها</p>` : `<div class="cats tcl">${cl.map(([k, [t, c]]) => `<button class="chip2" type="button" data-tcl="${k}" style="--cc:${c}"><i></i>${t}</button>`).join("")}</div>`}${emb ? fullBtn(tribes ? "#tribes" : "#tree") : ""}</div>
     <div class="tcv" id="tcv"></div>
     <div class="tzm"><button class="ib" type="button" data-z="1.35" aria-label="تكبير">+</button><button class="ib" type="button" data-z="0.74" aria-label="تصغير">−</button><button class="ib" type="button" id="tpr" aria-label="النبي ﷺ">ﷺ</button><button class="ib" type="button" id="tfit" aria-label="الشجرة كاملة">⤢</button></div>
-    <div class="tsrc">${tribes ? "المصدر: سيرة ابن هشام" : "المصدر: سيرة ابن هشام والأحاديث الصحيحة · الخط المتقطع: بينهما آباء لم يُذكروا"}</div></div>`;
+    <div class="tsrc">${tribes ? "المصدر: سيرة ابن هشام" : emb ? "ابن هشام والأحاديث الصحيحة" : "المصدر: سيرة ابن هشام والأحاديث الصحيحة · الخط المتقطع: بينهما آباء لم يُذكروا"}</div></div>`;
   if (tribes) {
     TREE = T.mount($("tcv"), { tribes: true, onSelect: showTribe });
     if (focus && T.TN[focus]) { TREE.select(focus, { y: .32, now: true, k: .85 }); showTribe(focus); }
@@ -382,26 +396,73 @@ function renderTree(focus, tribes) {
   if (focus && T.N[focus]) TREE.select(focus, { y: .32, now: true, k: .95 });
   else TREE.focus("muhammad", .6, .3, true);
 }
+function showPlace(id) {
+  const sh = sheetEls();
+  sh.innerHTML = M.card(id, e => (EPS.find(x => x.id === e) || {}).title); sh.classList.add("intree", "on"); $("tbd").classList.remove("on"); sh.scrollTop = 0; embTop();
+}
+function renderMap(focus, box = $("app"), emb = false) {
+  TREE = null;
+  box.innerHTML = `<div class="tpage mpage ${emb ? "inemb" : ""}">
+    ${emb ? "" : `<div class="tbar"><button class="back" id="bk" type="button">→ رجوع</button>
+      <div class="srch"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="mq" type="search" placeholder="ابحث عن مكان أو رحلة…" autocomplete="off"></div></div>
+    <div class="tres" id="mres"></div>`}
+    <div class="tmrow"><div class="cats tcl">${M.routeList().map(r => `<button class="chip2" type="button" data-mr="${r.id}" style="--cc:#C9A65E"><i></i>${esc(r.n)}</button>`).join("")}</div>${emb ? fullBtn("#map") : ""}</div>
+    <div class="tcv" id="mcv"></div>
+    <div class="tzm"><button class="ib" type="button" data-mz="1.5" aria-label="تكبير">+</button><button class="ib" type="button" data-mz="0.67" aria-label="تصغير">−</button><button class="ib" type="button" id="mmk" aria-label="مكة">⌂</button><button class="ib" type="button" id="mfit" aria-label="الخريطة كاملة">⤢</button></div>
+    <div class="tsrc"><span style="color:#E8C46A">●</span> مدينة · <span style="color:#D9826A">◆</span> غزوة · <span style="color:#B8AC96">●</span> موضع · المواقع تقريبية</div></div>`;
+  MAP = M.mount($("mcv"), { onSelect: showPlace });
+  if (focus && (M.PL[focus] || M.RT[focus])) { MAP.select(focus, { now: true }); showPlace(focus); }
+}
+function openEmb(x) {
+  EMB = x; const box = $("emb"); if (!box) return;
+  document.querySelectorAll("[data-emb]").forEach(b => { b.classList.toggle("on", b.dataset.emb === x); b.setAttribute("aria-pressed", b.dataset.emb === x); });
+  box.classList.toggle("open", !!x); closeSheet();
+  if (!x) { box.innerHTML = ""; TREE = MAP = null; return; }
+  if (x === "map") renderMap(null, box, true); else renderTree(null, TMODE, box, true);
+  requestAnimationFrame(() => box.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+}
 function treeClick(ev) {
   const t = ev.target;
-  if (t.closest(".tx") || t.closest("#tbd")) { closeSheet(); if (TREE && document.body.classList.contains("treepage")) TREE.select(null); return true; }
+  const eb = t.closest("[data-emb]");
+  if (eb) { openEmb(EMB === eb.dataset.emb ? null : eb.dataset.emb); return true; }
+  const tm = t.closest("[data-tmode]");
+  if (tm) {
+    const tribes = tm.dataset.tmode === "1"; closeSheet();
+    if (document.body.classList.contains("treepage")) location.hash = tribes ? "#tribes" : "#tree";
+    else renderTree(null, tribes, $("emb"), true);
+    return true;
+  }
+  const mp = t.closest("[data-mp],[data-mr]");
+  if (mp) {
+    ev.preventDefault(); const id = mp.dataset.mp || mp.dataset.mr;
+    if (MON()) { const r = $("mres"); if (r) r.innerHTML = ""; const q = $("mq"); if (q) { q.value = ""; q.blur(); } document.querySelectorAll("[data-mr]").forEach(b => b.classList.toggle("on", b.dataset.mr === id)); MAP.select(id); }
+    else location.hash = "#map:" + id;
+    return true;
+  }
+  if (MON()) {
+    if (t.closest(".tx") || t.closest("#tbd")) { closeSheet(); return true; }
+    const z = t.closest("[data-mz]"); if (z) { MAP.zoom(+z.dataset.mz); return true; }
+    if (t.closest("#mmk")) { MAP.select("makka"); return true; }
+    if (t.closest("#mfit")) { closeSheet(); document.querySelectorAll("[data-mr]").forEach(b => b.classList.remove("on")); MAP.fit(); return true; }
+  }
+  if (t.closest(".tx") || t.closest("#tbd")) { closeSheet(); if (TON()) TREE.select(null); return true; }
   const tt = t.closest("[data-tt]");
   if (tt) {
     ev.preventDefault(); const id = tt.dataset.tt;
-    if (document.body.classList.contains("treepage") && TREE && TMODE) { $("tres").innerHTML = ""; const q = $("tq"); if (q) { q.value = ""; q.blur(); } TREE.select(id, { y: .32 }); }
+    if (TON() && TMODE) { if ($("tres")) $("tres").innerHTML = ""; const q = $("tq"); if (q) { q.value = ""; q.blur(); } TREE.select(id, { y: .32 }); }
     else location.hash = "#tribes:" + id;
     return true;
   }
   const tp = t.closest("[data-tp]");
-  if (tp && TMODE && document.body.classList.contains("treepage")) { ev.preventDefault(); location.hash = "#tree:" + tp.dataset.tp; return true; }
+  if (tp && TMODE && TON()) { ev.preventDefault(); location.hash = "#tree:" + tp.dataset.tp; return true; }
   if (tp) {
     ev.preventDefault();
     const id = tp.dataset.tp;
-    if (document.body.classList.contains("treepage") && TREE) { $("tres").innerHTML = ""; const q = $("tq"); if (q) { q.value = ""; q.blur(); } TREE.select(id, { y: .32 }); }
+    if (TON()) { if ($("tres")) $("tres").innerHTML = ""; const q = $("tq"); if (q) { q.value = ""; q.blur(); } TREE.select(id, { y: .32 }); }
     else showSheet(id, true);
     return true;
   }
-  if (!document.body.classList.contains("treepage") || !TREE) return false;
+  if (!TON()) return false;
   const z = t.closest("[data-z]"); if (z) { TREE.zoom(+z.dataset.z); return true; }
   if (t.closest("#tpr")) { closeSheet(); TREE.select(TMODE ? "t_hashim" : "muhammad", { y: .32 }); return true; }
   if (t.closest("#tfit")) { closeSheet(); TREE.select(null); TREE.fit(); return true; }
@@ -414,6 +475,11 @@ function treeClick(ev) {
   return false;
 }
 document.addEventListener("input", ev => {
+  if (ev.target.id === "mq") {
+    const r = M.search(ev.target.value);
+    $("mres").innerHTML = r.map(x => `<button type="button" ${M.RT[x.id] ? "data-mr" : "data-mp"}="${x.id}"><span class="tdot" style="--cc:${M.RT[x.id] ? "#C9A65E" : M.KIND[x.k][1]}"></span><b>${esc(x.n)}</b><small>${M.RT[x.id] ? "طريق" : M.KIND[x.k][0]}</small></button>`).join("") || (ev.target.value.trim() ? `<p class="empty" style="padding:14px">لا نتائج</p>` : "");
+    return;
+  }
   if (ev.target.id !== "tq") return;
   const tr = T.searchTribes(ev.target.value), r = TMODE ? [] : T.search(ev.target.value);
   $("tres").innerHTML = tr.map(x => `<button type="button" data-tt="${x.id}"><span class="tdot" style="--cc:${(T.CLANS[x.c] || [])[1]}"></span><b>${esc(x.n)}</b><small>قبيلة · ${esc(x.sub || "")}</small></button>`).join("") + r.filter(x => !T.isAnchor(x.id)).map(x => `<button type="button" data-tp="${x.id}"><span class="tdot" style="--cc:${(T.CLANS[x.c] || [])[1]}"></span><b>${esc(x.n)}</b><small>${esc(T.relation(x.id) || x.t || "")}</small></button>`).join("") || (ev.target.value.trim() ? `<p class="empty" style="padding:14px">لا نتائج</p>` : "");

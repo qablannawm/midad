@@ -116,15 +116,19 @@ body.kids .bt h3{font-size:19px}
 .pn{all:unset;cursor:pointer;border-bottom:1.5px dotted var(--gold);-webkit-tap-highlight-color:transparent}
 .pn:active{background:color-mix(in srgb,var(--gold) 25%,transparent)}
 .srow{display:flex;gap:8px;align-items:stretch;margin:14px 0 8px}.srow .srch{flex:1;margin:0}
-.sic{flex:none;width:48px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--gold);text-decoration:none}.sic .ic{width:22px;height:22px}
+.sic.on{background:var(--gold);border-color:var(--gold);color:#14120F}
+.sic.sm{width:38px;height:34px;border-radius:10px;align-self:center}.sic.sm .ic{width:18px;height:18px}
+.emb{display:none;position:relative;height:min(66vh,560px);margin:0 0 12px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg)}.emb.open{display:block}
+.tpage.inemb{height:100%}.inemb .tmrow{padding-top:8px}
+.sic{flex:none;width:48px;cursor:pointer;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--gold);text-decoration:none}.sic .ic{width:22px;height:22px}
 body.treepage main{max-width:none;padding:0}body.treepage .ft{display:none}
 .tpage{position:relative;height:calc(100dvh - var(--hh,56px));display:flex;flex-direction:column;overflow:hidden}
 .tbar{display:flex;align-items:center;gap:10px;padding:8px 14px 0}.tbar .srch{flex:1;margin:0}.tbar .back{flex:none}
 .tmrow{display:flex;align-items:center;gap:10px;padding:8px 14px 8px;overflow:hidden}
 .tmrow .tcl{margin:0!important;padding:0!important;flex:1;min-width:0}
 .tmode{display:flex;flex:none;background:#2A2520;border:1px solid var(--line);border-radius:999px;padding:3px}
-.tmode a{padding:5px 14px;border-radius:999px;color:var(--soft);text-decoration:none;font-size:15px;font-weight:700}
-.tmode a.on{background:var(--gold);color:#14120F}
+.tmode a,.tmode button{padding:5px 14px;border-radius:999px;color:var(--soft);text-decoration:none;font-size:15px;font-weight:700;background:none;border:0;cursor:pointer;font-family:inherit}
+.tmode .on{background:var(--gold);color:#14120F}
 .thint{margin:0;font-size:14px;color:var(--soft)}
 .tv.tt .n text{font-size:18px}.tv.tt .n .cap{font-size:13.5px}
 .tv.tt .n rect{stroke-width:2;fill:color-mix(in srgb,var(--cc) 12%,var(--panel))}
@@ -173,6 +177,23 @@ body.treepage main{max-width:none;padding:0}body.treepage .ft{display:none}
 .trow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:7px 0}.trow>span{font-size:13px;color:var(--soft);min-width:46px}
 .tc{border:1px solid var(--cc);background:none;color:var(--ink);border-radius:999px;padding:3px 12px;font-size:16px;cursor:pointer}
 .tfull{display:flex;width:100%;justify-content:center;background:var(--gold)!important;border-color:var(--gold)!important;color:#14120F!important;font-weight:700;margin-top:12px;font-size:17px;padding:11px}
+
+/* ===== خريطة السيرة ===== */
+.mv{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.mv .sea{fill:#101417}.mv .land{fill:#221E19;stroke:#C9A65E;stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.mv .lb text{font:600 15px "Markazi Text",serif;fill:#8C7F69;text-anchor:middle;letter-spacing:2px;opacity:.75}
+.mv .lb.t2 text{fill:#5E7C93;font-style:italic}.mv .lb.t1{display:none}.mv.z1on .lb.t1{display:block}.mv.far .lb{opacity:.35}
+.mv .rt path{fill:none;stroke:#C9A65E;stroke-width:1.6;stroke-dasharray:5 5;opacity:.28;vector-effect:non-scaling-stroke;transition:opacity .25s}
+.mv .rt path.night{stroke:#9DB4E0;stroke-dasharray:1 5;stroke-linecap:round;stroke-width:2.4}
+.mv.dimr .rt path:not(.on){opacity:.08}.mv .rt path.on{opacity:1;stroke-width:3}
+.mv .pm{cursor:pointer}.mv .pm .hit{fill:transparent}.mv .pm .ring{fill:none;stroke:#F6E7BD;stroke-width:2;opacity:0}
+.mv .pm circle:not(.hit):not(.ring),.mv .pm rect{stroke:#14120F;stroke-width:1.5}
+.mv .plb{pointer-events:none}.mv .plb text{font:700 15px "Markazi Text",serif;fill:#F1EADB;text-anchor:end;paint-order:stroke;stroke:#14120F;stroke-width:4px;stroke-linejoin:round}
+.mv .plb.k-city text{font-size:17px}
+.mv .plb.z1,.mv .pm.z1,.mv .pm.z2,.mv .plb.z2{display:none}.mv.z1on .plb.z1,.mv.z1on .pm.z1{display:block}.mv.z2on .pm.z2,.mv.z2on .plb.z2{display:block}
+.mv .plb.nl{display:none!important}
+.mv .pm.sel .ring,.mv .pm.on .ring{opacity:1}.mv .plb.sel text{fill:#E8C46A}
+.mv.dimr .pm:not(.on),.mv.dimr .plb:not(.on){opacity:.4}
 </style>
 </head>
 <body>
@@ -206,6 +227,8 @@ body.treepage main{max-width:none;padding:0}body.treepage .ft{display:none}
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
 <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/></symbol>
 <symbol id="i-tree" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2.2"/><circle cx="5" cy="19.5" r="2.2"/><circle cx="12" cy="19.5" r="2.2"/><circle cx="19" cy="19.5" r="2.2"/><path d="M12 6.7v10.6M12 12H5v5.3M12 12h7v5.3"/></g></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></g></symbol>
+<symbol id="i-max" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
 </defs></svg>
 
@@ -218,8 +241,8 @@ body.treepage main{max-width:none;padding:0}body.treepage .ft{display:none}
 <main id="app"><p class="empty">جارٍ التحميل…</p></main>
 <footer class="ft"><a href="privacy.html">سياسة الخصوصية</a></footer>
 <div class="toast" id="toast"></div>
-<script src="config.js?v=15"></script>
-<script type="module" src="app.js?v=15"></script>
+<script src="config.js?v=17"></script>
+<script type="module" src="app.js?v=17"></script>
 <script>/* إذا علق التحميل بعد تحديث (تبديل عامل الخدمة)، أعد التحميل مرة واحدة */
 setTimeout(function(){var a=document.getElementById("app");if(a&&a.querySelector("p.empty")&&/التحميل/.test(a.textContent)&&!sessionStorage.getItem("midadRl")){sessionStorage.setItem("midadRl","1");location.reload();}},7000);</script>
 </body>
