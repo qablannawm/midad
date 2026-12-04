@@ -180,8 +180,10 @@ body.treepage main{max-width:none;padding:0}body.treepage .ft{display:none}
 
 /* ===== خريطة السيرة ===== */
 .mv{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-.mv .sea{fill:#101417}.mv .land{fill:#221E19;stroke:#C9A65E;stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-.mv .lb text{font:600 15px "Markazi Text",serif;fill:#8C7F69;text-anchor:middle;letter-spacing:2px;opacity:.75}
+.mv .sea{fill:#101417}.mv .land{fill:#221E19}.mv .coast{fill:none;stroke:#C9A65E;stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.mv .area{fill:#2B261F;stroke:#C9A65E;stroke-opacity:.35;stroke-dasharray:4 4;vector-effect:non-scaling-stroke;display:none}.mv.z3on .area.zc,.mv.z4on .area.zh{display:block}.mv.z4on .area.zc{display:none}.mv.z4on .area.zh{fill:#332C23}
+.mv.z3on .rt path:not(.on){display:none}
+.mv .lb text{font:600 15px "Markazi Text",serif;fill:#8C7F69;text-anchor:middle;opacity:.8;font-size:17px}
 .mv .lb.t2 text{fill:#5E7C93;font-style:italic}.mv .lb.t1{display:none}.mv.z1on .lb.t1{display:block}.mv.far .lb{opacity:.35}
 .mv .rt path{fill:none;stroke:#C9A65E;stroke-width:1.6;stroke-dasharray:5 5;opacity:.28;vector-effect:non-scaling-stroke;transition:opacity .25s}
 .mv .rt path.night{stroke:#9DB4E0;stroke-dasharray:1 5;stroke-linecap:round;stroke-width:2.4}
@@ -190,7 +192,11 @@ body.treepage main{max-width:none;padding:0}body.treepage .ft{display:none}
 .mv .pm circle:not(.hit):not(.ring),.mv .pm rect{stroke:#14120F;stroke-width:1.5}
 .mv .plb{pointer-events:none}.mv .plb text{font:700 15px "Markazi Text",serif;fill:#F1EADB;text-anchor:end;paint-order:stroke;stroke:#14120F;stroke-width:4px;stroke-linejoin:round}
 .mv .plb.k-city text{font-size:17px}
-.mv .plb.z1,.mv .pm.z1,.mv .pm.z2,.mv .plb.z2{display:none}.mv.z1on .plb.z1,.mv.z1on .pm.z1{display:block}.mv.z2on .pm.z2,.mv.z2on .plb.z2{display:block}
+.mv .plb.z1,.mv .pm.z1,.mv .pm.z2,.mv .plb.z2,.mv .pm.z3,.mv .plb.z3,.mv .pm.z4,.mv .plb.z4{display:none}.mv.z1on .plb.z1,.mv.z1on .pm.z1,.mv.z3on .pm.z3,.mv.z3on .plb.z3,.mv.z4on .pm.z4,.mv.z4on .plb.z4{display:block}
+.mv.z3on [data-id="makka"],.mv.z3on [data-id="madina"]{display:none}.mv.z3on .lb{display:none}
+.mv .kb{fill:#0B0A09;stroke:#E8C46A;stroke-width:1.6}.mv .kbb{stroke:#E8C46A;stroke-width:3}.mv .kbd{fill:#C9A65E}
+.pmini{height:220px;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:8px 0 10px}
+.pn.pl{border-bottom-style:dashed;border-bottom-color:#8FB3C9}.mv.z2on .pm.z2,.mv.z2on .plb.z2{display:block}
 .mv .plb.nl{display:none!important}
 .mv .pm.sel .ring,.mv .pm.on .ring{opacity:1}.mv .plb.sel text{fill:#E8C46A}
 .mv.dimr .pm:not(.on),.mv.dimr .plb:not(.on){opacity:.4}
@@ -241,8 +247,8 @@ body.treepage main{max-width:none;padding:0}body.treepage .ft{display:none}
 <main id="app"><p class="empty">جارٍ التحميل…</p></main>
 <footer class="ft"><a href="privacy.html">سياسة الخصوصية</a></footer>
 <div class="toast" id="toast"></div>
-<script src="config.js?v=17"></script>
-<script type="module" src="app.js?v=17"></script>
+<script src="config.js?v=19"></script>
+<script type="module" src="app.js?v=19"></script>
 <script>/* إذا علق التحميل بعد تحديث (تبديل عامل الخدمة)، أعد التحميل مرة واحدة */
 setTimeout(function(){var a=document.getElementById("app");if(a&&a.querySelector("p.empty")&&/التحميل/.test(a.textContent)&&!sessionStorage.getItem("midadRl")){sessionStorage.setItem("midadRl","1");location.reload();}},7000);</script>
 </body>

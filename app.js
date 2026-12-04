@@ -8,7 +8,7 @@ if (!DEMO) {
 }
 
 import * as T from "./tree.js?v=13";
-import * as M from "./map.js?v=1";
+import * as M from "./map.js?v=3";
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -186,7 +186,7 @@ async function renderEpisode(id, focus) {
 function kidsPager(list) {
   return `<div class="book" id="book">${list.map((b, i) => `<section class="page" data-i="${b.idx}">
     ${b.kid_image ? `<img class="kimg" src="${esc(b.kid_image)}" alt="" loading="${i < 2 ? "eager" : "lazy"}" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">` : `<div class="kph">${icon(b.icon)}</div>`}
-    <h3>${esc(b.kid_title || b.title)}</h3><div class="body">${T.linkify(paras(b.kid_body))}</div>
+    <h3>${esc(b.kid_title || b.title)}</h3><div class="body">${M.linkify(T.linkify(paras(b.kid_body)))}</div>
     ${admin ? `<div class="adm"><button class="btn" type="button" data-edit="${b.idx}">✎ تعديل</button><div class="edbox" id="ed${b.idx}"></div></div>` : ""}
   </section>`).join("")}</div>
   <div class="pnav"><button class="btn" id="pv" type="button" aria-label="السابق">→ السابق</button><span class="dots" id="dots">${list.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</span><button class="btn" id="nx" type="button" aria-label="التالي">التالي ←</button></div>`;
@@ -205,9 +205,9 @@ function beatHTML(b, kids) {
   const title = kids ? (b.kid_title || b.title) : b.title;
   let body;
   if (kids) {
-    body = (b.kid_image ? `<img class="kimg" src="${esc(b.kid_image)}" alt="" loading="lazy" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">` : `<div class="kph">${icon(b.icon)}</div>`) + T.linkify(paras(b.kid_body));
+    body = (b.kid_image ? `<img class="kimg" src="${esc(b.kid_image)}" alt="" loading="lazy" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">` : `<div class="kph">${icon(b.icon)}</div>`) + M.linkify(T.linkify(paras(b.kid_body)));
   } else {
-    body = T.linkify(paras(b.body)) +
+    body = M.linkify(T.linkify(paras(b.body))) +
       (b.quote ? `<div class="q">«${esc(b.quote)}»</div>` : "") +
       (b.ref ? `<div class="ref">${esc(b.ref)}</div>` : "") +
       (b.words && b.words.length ? `<div class="words"><h4>كلمات من القصة</h4>${b.words.map(w => `<div><b>${esc(w[0])}</b>: ${esc(w[1])}</div>`).join("")}</div>` : "");
@@ -400,6 +400,12 @@ function showPlace(id) {
   const sh = sheetEls();
   sh.innerHTML = M.card(id, e => (EPS.find(x => x.id === e) || {}).title); sh.classList.add("intree", "on"); $("tbd").classList.remove("on"); sh.scrollTop = 0; embTop();
 }
+function showPlaceMini(id) {
+  const sh = sheetEls();
+  sh.innerHTML = M.card(id, e => (EPS.find(x => x.id === e) || {}).title, true);
+  sh.classList.remove("intree"); sh.classList.add("on"); $("tbd").classList.add("on"); sh.scrollTop = 0;
+  requestAnimationFrame(() => { const m = M.mount($("pmini")); m.select(id, { now: true, silent: true, y: .5 }); });
+}
 function renderMap(focus, box = $("app"), emb = false) {
   TREE = null;
   box.innerHTML = `<div class="tpage mpage ${emb ? "inemb" : ""}">
@@ -423,6 +429,10 @@ function openEmb(x) {
 }
 function treeClick(ev) {
   const t = ev.target;
+  const pl = t.closest("[data-pl]");
+  if (pl) { ev.preventDefault(); if (MON()) MAP.select(pl.dataset.pl); else showPlaceMini(pl.dataset.pl); return true; }
+  const mi = t.closest("[data-min]");
+  if (mi && MON()) { closeSheet(); MAP.enter(mi.dataset.min); return true; }
   const eb = t.closest("[data-emb]");
   if (eb) { openEmb(EMB === eb.dataset.emb ? null : eb.dataset.emb); return true; }
   const tm = t.closest("[data-tmode]");
