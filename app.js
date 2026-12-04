@@ -495,6 +495,23 @@ document.addEventListener("input", ev => {
   $("tres").innerHTML = tr.map(x => `<button type="button" data-tt="${x.id}"><span class="tdot" style="--cc:${(T.CLANS[x.c] || [])[1]}"></span><b>${esc(x.n)}</b><small>قبيلة · ${esc(x.sub || "")}</small></button>`).join("") + r.filter(x => !T.isAnchor(x.id)).map(x => `<button type="button" data-tp="${x.id}"><span class="tdot" style="--cc:${(T.CLANS[x.c] || [])[1]}"></span><b>${esc(x.n)}</b><small>${esc(T.relation(x.id) || x.t || "")}</small></button>`).join("") || (ev.target.value.trim() ? `<p class="empty" style="padding:14px">لا نتائج</p>` : "");
 });
 
+// ===== اسحب للأسفل للتحديث =====
+(() => {
+  const ind = document.createElement("div"); ind.className = "ptr"; ind.innerHTML = `<span>↓</span>`; document.body.append(ind);
+  const TH = 70; let y0 = null, d = 0, busy = false;
+  const blocked = t => busy || document.body.classList.contains("treepage") || t.closest(".emb,.tsh,.tv,.mv,input,textarea") || $("tsh")?.classList.contains("on");
+  const show = v => { ind.style.transform = `translate(-50%, ${Math.min(v, 110) - 50}px) rotate(${Math.min(v / TH, 1) * 180}deg)`; ind.style.opacity = Math.min(v / TH, 1); ind.classList.toggle("ready", v >= TH); };
+  addEventListener("touchstart", e => { y0 = scrollY <= 0 && !blocked(e.target) && e.touches.length === 1 ? e.touches[0].clientY : null; d = 0; }, { passive: true });
+  addEventListener("touchmove", e => { if (y0 === null) return; d = (e.touches[0].clientY - y0) * .5; if (d > 4 && scrollY <= 0) show(d); else if (d <= 0) { y0 = null; show(0); } }, { passive: true });
+  addEventListener("touchend", async () => {
+    if (y0 === null) return; y0 = null;
+    if (d < TH) { show(0); return; }
+    busy = true; ind.classList.add("spin"); ind.style.transform = "translate(-50%, 20px)"; ind.style.opacity = 1;
+    try { await fetchEpisodes(); await route(); } catch {}
+    setTimeout(() => { ind.classList.remove("spin", "ready"); show(0); busy = false; }, 350);
+  });
+})();
+
 // ===== التنبيهات =====
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;

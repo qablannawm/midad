@@ -200,6 +200,13 @@ body.treepage main{max-width:none;padding:0}body.treepage .ft{display:none}
 .mv .plb.nl{display:none!important}
 .mv .pm.sel .ring,.mv .pm.on .ring{opacity:1}.mv .plb.sel text{fill:#E8C46A}
 .mv.dimr .pm:not(.on),.mv.dimr .plb:not(.on){opacity:.4}
+
+/* اسحب للتحديث */
+html,body{overscroll-behavior-y:contain}
+.ptr{position:fixed;left:50%;top:var(--hh,56px);z-index:30;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#2A2520;border:1px solid var(--gold);color:var(--gold);font-size:20px;transform:translate(-50%,-60px);opacity:0;pointer-events:none;box-shadow:0 6px 18px #0008}
+.ptr.ready{background:var(--gold);color:#14120F}
+.ptr.spin{transition:transform .2s}.ptr.spin span{display:block;width:18px;height:18px;border:2.5px solid var(--gold);border-top-color:transparent;border-radius:50%;font-size:0;animation:ptrs .7s linear infinite}
+@keyframes ptrs{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -247,8 +254,8 @@ body.treepage main{max-width:none;padding:0}body.treepage .ft{display:none}
 <main id="app"><p class="empty">جارٍ التحميل…</p></main>
 <footer class="ft"><a href="privacy.html">سياسة الخصوصية</a></footer>
 <div class="toast" id="toast"></div>
-<script src="config.js?v=21"></script>
-<script type="module" src="app.js?v=21"></script>
+<script src="config.js?v=22"></script>
+<script type="module" src="app.js?v=22"></script>
 <script>/* إذا علق التحميل بعد تحديث (تبديل عامل الخدمة)، أعد التحميل مرة واحدة */
 setTimeout(function(){var a=document.getElementById("app");if(a&&a.querySelector("p.empty")&&/التحميل/.test(a.textContent)&&!sessionStorage.getItem("midadRl")){sessionStorage.setItem("midadRl","1");location.reload();}},7000);</script>
 </body>
