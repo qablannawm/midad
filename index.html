@@ -63,7 +63,7 @@ header h1 img{height:30px;width:auto;display:block}
 .cimg .ph{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;color:var(--gold)}
 .ctx{display:block;padding:10px 14px 12px}.ctx b{display:block;font:700 18px/1.5 "Markazi Text",serif}
 .ctx small{color:var(--soft);font-size:13px}.ctx em{float:inline-end;font-style:normal;font-size:12px;color:var(--terra)}
-.card.locked{cursor:default;background:color-mix(in srgb,var(--panel) 70%,var(--bg))}.card.locked .ctx,.card.locked .cimg{opacity:.5}.card.opt .ctx b{font-size:16px}
+.card.locked{cursor:default;background:color-mix(in srgb,var(--panel) 70%,var(--bg))}.card.locked .ctx{opacity:.5}.card.locked .cimg img{filter:grayscale(.5) brightness(.42)}.card.locked .cimg .ph{z-index:2}.card.locked .cimg .ph .ic{width:34px;height:34px;padding:12px;border-radius:50%;background:#14120Fcc;border:1px solid var(--gold);box-sizing:content-box}.card.opt .ctx b{font-size:16px}
 .book{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0}
 .book::-webkit-scrollbar{display:none}
 .page{flex:0 0 100%;scroll-snap-align:start;padding:0 16px;box-sizing:border-box}
@@ -247,8 +247,8 @@ body.treepage main{max-width:none;padding:0}body.treepage .ft{display:none}
 <main id="app"><p class="empty">جارٍ التحميل…</p></main>
 <footer class="ft"><a href="privacy.html">سياسة الخصوصية</a></footer>
 <div class="toast" id="toast"></div>
-<script src="config.js?v=19"></script>
-<script type="module" src="app.js?v=19"></script>
+<script src="config.js?v=20"></script>
+<script type="module" src="app.js?v=20"></script>
 <script>/* إذا علق التحميل بعد تحديث (تبديل عامل الخدمة)، أعد التحميل مرة واحدة */
 setTimeout(function(){var a=document.getElementById("app");if(a&&a.querySelector("p.empty")&&/التحميل/.test(a.textContent)&&!sessionStorage.getItem("midadRl")){sessionStorage.setItem("midadRl","1");location.reload();}},7000);</script>
 </body>

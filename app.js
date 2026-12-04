@@ -142,7 +142,7 @@ function renderList() {
     const ahead = EPS.indexOf(e) > reachIdx;
     h += `<button class="card ${open ? "" : "locked"} ${ahead ? "ahead" : "reached"} ${e.optional ? "opt" : ""}" ${open ? `data-ep="${e.id}"` : "disabled"} type="button">
       <span class="age">${ageChip(e)}</span>
-      <span class="cimg">${open ? `<img src="${cover(e)}" alt="" loading="lazy" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">` : ""}<span class="ph">${open ? "" : `<svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>`}</span></span>
+      <span class="cimg">${`<img src="${cover(e)}" alt="" loading="lazy" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">`}<span class="ph">${open ? "" : `<svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>`}</span></span>
       <span class="ctx"><b>${e.optional ? "حلقة إضافية" : "الحلقة " + AR(nums[e.id])} · ${esc(e.title)}</b>
       <small>${open ? esc(e.when_txt) : "تُفتح مع نزول الحلقة"}</small>${tag ? `<em>${tag}</em>` : ""}</span></button>`;
   }
