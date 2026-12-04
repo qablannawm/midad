@@ -496,19 +496,32 @@ document.addEventListener("input", ev => {
 });
 
 // ===== اسحب للأسفل للتحديث =====
+// الشريط العلوي وخط السيرة ثابتان؛ المحتوى تحتهما ينزل ويظهر المؤشر في الفراغ
 (() => {
   const ind = document.createElement("div"); ind.className = "ptr"; ind.innerHTML = `<span>↓</span>`; document.body.append(ind);
-  const TH = 70; let y0 = null, d = 0, busy = false;
-  const blocked = t => busy || document.body.classList.contains("treepage") || t.closest(".emb,.tsh,.tv,.mv,input,textarea") || $("tsh")?.classList.contains("on");
-  const show = v => { ind.style.transform = `translate(-50%, ${Math.min(v, 110) - 50}px) rotate(${Math.min(v / TH, 1) * 180}deg)`; ind.style.opacity = Math.min(v / TH, 1); ind.classList.toggle("ready", v >= TH); };
-  addEventListener("touchstart", e => { y0 = scrollY <= 0 && !blocked(e.target) && e.touches.length === 1 ? e.touches[0].clientY : null; d = 0; }, { passive: true });
-  addEventListener("touchmove", e => { if (y0 === null) return; d = (e.touches[0].clientY - y0) * .5; if (d > 4 && scrollY <= 0) show(d); else if (d <= 0) { y0 = null; show(0); } }, { passive: true });
+  const TH = 70; let y0 = null, d = 0, busy = false, top = 0;
+  const blocked = t => busy || document.body.classList.contains("treepage") || t.closest(".emb,.tsh,.tv,.mv,.tl,input,textarea") || $("tsh")?.classList.contains("on");
+  const parts = () => [...$("app").children].filter(c => !c.classList.contains("tl"));
+  const move = (v, anim) => {
+    for (const c of parts()) { c.style.transition = anim ? "transform .25s ease" : "none"; c.style.transform = v ? `translateY(${v}px)` : ""; }
+    ind.style.transition = anim ? "all .25s ease" : "none";
+    ind.style.top = top + Math.max(v - 44, 6) / 2 + "px";
+    ind.style.opacity = Math.min(v / TH, 1);
+    ind.style.transform = `translateX(-50%) rotate(${busy ? 0 : Math.min(v / TH, 1) * 180}deg)`;
+    ind.classList.toggle("ready", v >= TH);
+  };
+  addEventListener("touchstart", e => {
+    y0 = scrollY <= 0 && !blocked(e.target) && e.touches.length === 1 ? e.touches[0].clientY : null; d = 0;
+    if (y0 !== null) { const tl = $("app").querySelector(".tl"); top = (tl || document.querySelector("header")).getBoundingClientRect().bottom; }
+  }, { passive: true });
+  addEventListener("touchmove", e => { if (y0 === null) return; d = Math.min((e.touches[0].clientY - y0) * .5, 120); if (d > 2 && scrollY <= 0) move(d); else if (d <= 0) { y0 = null; move(0); } }, { passive: true });
   addEventListener("touchend", async () => {
     if (y0 === null) return; y0 = null;
-    if (d < TH) { show(0); return; }
-    busy = true; ind.classList.add("spin"); ind.style.transform = "translate(-50%, 20px)"; ind.style.opacity = 1;
+    if (d < TH) { move(0, true); return; }
+    busy = true; ind.classList.add("spin"); move(56, true);
     try { await fetchEpisodes(); await route(); } catch {}
-    setTimeout(() => { ind.classList.remove("spin", "ready"); show(0); busy = false; }, 350);
+    move(56);
+    setTimeout(() => { busy = false; ind.classList.remove("spin", "ready"); move(0, true); setTimeout(() => parts().forEach(c => { c.style.transition = ""; c.style.transform = ""; }), 300); }, 400);
   });
 })();
 
