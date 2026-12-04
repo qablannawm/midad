@@ -101,7 +101,7 @@ function renderHome() {
   const last = store.get("last", null);
   const lastEp = last && EPS.find(e => e.id === last.id && e.published);
   let h = timelineHTML();
-  h += `<div class="hero"><img src="img/banner.webp" alt="مداد السيرة" width="1200" height="780"><p>${mode === "kids" ? "قصة النبي ﷺ مصوَّرةً للأطفال" : "سيرة النبي ﷺ كما رواها ابن هشام"}</p></div>`;
+  h += `<div class="hero"><img src="img/${mode === "kids" ? "banner-kids" : "banner"}.webp" alt="مداد السيرة" width="1200" height="780" onerror="if(!this.dataset.r){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}"><p>${mode === "kids" ? "قصة النبي ﷺ مصوَّرةً للأطفال" : "سيرة النبي ﷺ كما رواها ابن هشام"}</p></div>`;
   if (lastEp) h += `<button class="cont" data-ep="${lastEp.id}" data-b="${last.b}" type="button"><span class="n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>تابع من حيث توقفت</b><small>${esc(lastEp.title)}</small></span></button>`;
   h += pushBox();
   if (admin) h += `<div class="adm"><b>لوحة التحكم</b> · مسجّل كمشرف<div class="row"><button class="btn" id="imp" type="button">استيراد المحتوى من seed</button><button class="btn" id="out" type="button">خروج</button></div></div>`;
