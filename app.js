@@ -24,6 +24,8 @@ let mode = store.get("mode", "adult");          // adult | kids
 let fs = store.get("fs2", 21);
 let EPS = store.get("eps", []);                  // قائمة الحلقات
 let admin = false;
+// تطبيقات المتجر: لا توجد لوحة تحكم إطلاقاً، الإدارة من الويب فقط
+const STORE_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 2200); }
 
@@ -144,7 +146,7 @@ function renderList() {
       <span class="age">${ageChip(e)}</span>
       <span class="cimg">${`<img src="${cover(e)}" alt="" loading="lazy" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">`}<span class="ph">${open ? "" : `<svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>`}</span></span>
       <span class="ctx"><b>${e.optional ? "حلقة إضافية" : "الحلقة " + AR(nums[e.id])} · ${esc(e.title)}</b>
-      <small>${open ? esc(e.when_txt) : "تُفتح مع نزول الحلقة"}</small>${tag ? `<em>${tag}</em>` : ""}</span></button>`;
+      <small>${open ? esc(e.when_txt) : "تُنشر قريباً"}</small>${tag ? `<em>${tag}</em>` : ""}</span></button>`;
   }
   if (!list.length) h += `<p class="empty">لا توجد نتائج. جرّب كلمة أخرى.</p>`;
   $("list").innerHTML = h + `</div>`;
@@ -235,7 +237,7 @@ function route() {
   TREE = MAP = null;
   if (id === "tree" || id === "tribes") return renderTree(b, id === "tribes");
   if (id === "map") return renderMap(b);
-  if (id === "admin") return renderLogin();
+  if (id === "admin") { if (STORE_APP) { location.hash = ""; return renderHome(); } return renderLogin(); }
   if (id) renderEpisode(id, b != null && b !== "" ? +b : null); else renderHome();
 }
 function renderLogin() {
@@ -248,7 +250,7 @@ function renderLogin() {
 }
 
 async function checkAdmin() {
-  if (DEMO) return;
+  if (DEMO || STORE_APP) { admin = false; return; }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { admin = false; return; }
   const { data } = await sb.from("admins").select("uid").eq("uid", session.user.id).maybeSingle();
