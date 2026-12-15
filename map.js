@@ -1,15 +1,16 @@
 // خريطة السيرة: رسم الجزيرة العربية، والتكبير، والأماكن والطرق
 import { GEO, LAND, COAST } from "./map-geo.js?v=2";
-import { PLACES, REGIONS, ROUTES } from "./map-data.js?v=1";
+import { PLACES, REGIONS, ROUTES } from "./map-data.js?v=2";
+import { cityLayer, CITY_DEFS } from "./map-city.js?v=1";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const norm = t => String(t || "").replace(/[ً-ْٰـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").trim();
 const proj = (la, lo) => [(lo - GEO.L0) * GEO.S * GEO.C, (GEO.A1 - la) * GEO.S];
 
-export const KIND = { city: ["مدينة", "#E8C46A"], battle: ["غزوة", "#D9826A"], site: ["موضع", "#B8AC96"], kaaba: ["معلم", "#E8C46A"], mark: ["معلم", "#E8C46A"] };
+export const KIND = { city: ["مدينة", "#E8C46A"], battle: ["غزوة", "#D9826A"], site: ["موضع", "#B8AC96"], kaaba: ["معلم", "#E8C46A"], mark: ["معلم", "#E8C46A"], mount: ["جبل", "#B08B5E"], area: ["منطقة", "#9C8F7A"] };
 const TIER = [0, 2.2, 7, 45, 700];   // مستويات التكبير (مضاعفات تكبير البداية)
 export const PL = {}, RT = {};
-for (const [id, n, la, lo, o] of PLACES) { const [x, y] = proj(la, lo); PL[id] = { id, n, x, y, ...o }; }
+for (const [id, n, la, lo, o] of PLACES) { const [x, y] = proj(la, lo); PL[id] = { id, n, x, y, raw: [la, lo], ...o }; }
 for (const [id, n, pts, o] of ROUTES) RT[id] = { id, n, pts: pts.map(p => proj(p[0], p[1])), raw: pts, ...o };
 export const routeList = () => Object.values(RT);
 
@@ -71,9 +72,9 @@ export function card(id, epTitle, mini) {
 const area = (id, deg, c) => { const p = PL[id]; return `<circle class="area ${c}" cx="${p.x}" cy="${p.y}" r="${deg * GEO.S}"/>`; };
 export function mount(el, { onSelect } = {}) {
   const ns = "http://www.w3.org/2000/svg";
-  let h = `<svg class="mv" xmlns="${ns}"><g class="vp">
+  let h = `<svg class="mv" xmlns="${ns}">${CITY_DEFS}<g class="vp">
     <rect x="${-GEO.W}" y="${-GEO.H}" width="${GEO.W * 3}" height="${GEO.H * 3}" class="sea"/>
-    <path class="land" d="${LAND}"/><path class="coast" d="${COAST}"/>
+    <path class="land" d="${LAND}"/><path class="coast" d="${COAST}"/>${cityLayer()}
     ${area("makka", .028, "zc")}${area("madina", .03, "zc")}${area("kaaba", .0013, "zh")}${area("masjid", .0006, "zh")}<g class="rg">`;
   for (const [n, la, lo, t] of REGIONS) { const [x, y] = proj(la, lo); h += `<g class="lb t${t}" data-x="${x}" data-y="${y}"><text>${esc(n)}</text></g>`; }
   h += `</g><g class="rt">`;
@@ -84,13 +85,15 @@ export function mount(el, { onSelect } = {}) {
     const c = KIND[p.k][1];
     const mk = p.k === "kaaba" ? `<rect class="kb" x="-11" y="-11" width="22" height="22" rx="1.5"/><path class="kbb" d="M-11,-5H11"/><rect class="kbd" x="-3" y="2" width="6" height="9"/>`
       : p.k === "mark" ? `<rect x="-6" y="-6" width="12" height="12" rx="2" fill="${c}"/>`
-      : p.k === "battle" ? `<rect x="-5" y="-5" width="10" height="10" transform="rotate(45)" fill="${c}"/>` : `<circle r="${p.k === "city" ? 5.5 : 4}" fill="${c}"/>`;
+      : p.k === "battle" ? `<rect x="-5" y="-5" width="10" height="10" transform="rotate(45)" fill="${c}"/>`
+      : p.k === "mount" ? `<path d="M-6,4L0,-6L6,4Z" fill="${c}"/>`
+      : p.k === "area" ? `` : `<circle r="${p.k === "city" ? 5.5 : 4}" fill="${c}"/>`;
     h += `<g class="pm z${p.z} k-${p.k}" data-id="${p.id}" data-x="${p.x}" data-y="${p.y}"><circle class="hit" r="16"/><circle class="ring" r="11"/>${mk}</g>`;
-    lab += `<g class="plb z${p.z} k-${p.k}" data-lid="${p.id}" data-x="${p.x}" data-y="${p.y}"><text x="${p.k === "kaaba" ? 16 : 11}" dy="5">${esc(p.n)}</text></g>`;
+    lab += `<g class="plb z${p.z} k-${p.k}" data-lid="${p.id}" data-x="${p.x}" data-y="${p.y}"><text x="${p.k === "kaaba" ? 16 : p.k === "area" ? 0 : 11}" dy="5">${esc(p.n)}</text></g>`;
   }
   h += `</g><g class="plt">${lab}`;
   el.innerHTML = h + `</g></g></svg>`;
-  const svg = el.firstChild, vp = svg.firstChild;
+  const svg = el.firstChild, vp = svg.querySelector(".vp");
   const marks = [...svg.querySelectorAll("[data-x]")].map(g => [g, +g.dataset.x, +g.dataset.y]);
   const pms = Object.values(PL).map(p => [svg.querySelector(`[data-lid="${p.id}"]`), p, p.n.length * (p.k === "city" ? 9.5 : 8.5) + 6]);
   // إخفاء الأسماء المتداخلة: الأهم أولاً (ترتيب القائمة)
@@ -131,7 +134,7 @@ export function mount(el, { onSelect } = {}) {
   const fit = now => fitBox(ax, ay, bx, by, .5, now);
   const focus = (id, kk, yFrac = .4, now) => {
     const p = PL[id]; if (!p) return; const r = svg.getBoundingClientRect();
-    const k2 = clampK(kk || Math.max(k, KB * (id === "kaaba" || id === "masjid" ? 1500 : [1.4, 3, 9, 90, 1400][p.z])));
+    const k2 = clampK(kk || Math.max(k, KB * (id === "kaaba" || id === "masjid" ? 1500 : [1.4, 3, 9, 300, 1400][p.z])));
     const t2 = [r.width / 2 - p.x * k2, r.height * yFrac - p.y * k2];
     if (now) { k = k2; [tx, ty] = t2; apply(); } else anim(k2, ...t2);
   };
@@ -185,7 +188,12 @@ export function mount(el, { onSelect } = {}) {
 
   fit(true);
   return {
-    enter: id => { select(null, { silent: true }); focus(id === "makka" ? "kaaba" : "masjid", KB * (id === "makka" ? 110 : 120), .45); },
+    enter: id => {
+      select(null, { silent: true });
+      const c = PL[id === "makka" ? "kaaba" : "masjid"], dlat = id === "makka" ? .024 : .034, dlon = id === "makka" ? .03 : .032;
+      const [x0, y0] = proj(c.raw[0] + dlat, c.raw[1] - dlon), [x1, y1] = proj(c.raw[0] - dlat, c.raw[1] + dlon);
+      fitBox(x0, y0, x1, y1, .45);
+    },
     select, fit: () => { select(null, { silent: true }); svg.classList.remove("dimr"); fit(); }, focus,
     zoom: f => { const r = svg.getBoundingClientRect(); const k2 = clampK(k * f), cx = r.width / 2, cy = r.height / 2; anim(k2, cx - (cx - tx) * k2 / k, cy - (cy - ty) * k2 / k); }
   };
