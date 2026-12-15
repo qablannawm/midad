@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حمّل تطبيق مداد السيرة</title>
+<meta name="description" content="سيرة النبي ﷺ من ابن هشام: حلقات مصوّرة، نسخة للأطفال، شجرة أنساب وخريطة.">
+<meta property="og:title" content="مداد السيرة">
+<meta property="og:description" content="سيرة النبي ﷺ من ابن هشام، حلقة بعد حلقة. حمّل التطبيق.">
+<meta property="og:image" content="https://qablannawm.github.io/midad/img/banner.webp">
+<meta name="theme-color" content="#1c1b2e">
+<link rel="icon" href="icons/icon-192.png">
+<script>
+(function(){
+  var IOS = "https://apps.apple.com/app/id6842218979";
+  var AND = "https://play.google.com/store/apps/details?id=com.midad";
+  var ua = navigator.userAgent || "";
+  var ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var android = /Android/i.test(ua);
+  if (location.search.indexOf("stay") < 0) {
+    if (ios) location.replace(IOS);
+    else if (android) location.replace(AND);
+  }
+})();
+</script>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1c1b2e;color:#ece6d6;font:17px/1.7 "Noto Naskh Arabic","Geeza Pro",serif;text-align:center;padding:24px;box-sizing:border-box}
+.c{max-width:420px}
+img.i{width:112px;height:112px;border-radius:24px;border:2px solid #c9b27a}
+h1{font-size:30px;margin:14px 0 4px;color:#c9b27a}
+p{color:#c8c2d6;margin:0 0 22px}
+a.b{display:block;margin:10px 0;padding:14px;border-radius:14px;background:#c9b27a;color:#1c1b2e;text-decoration:none;font-weight:700}
+a.w{background:transparent;color:#c9b27a;border:1.5px solid #c9b27a}
+</style>
+</head>
+<body>
+<div class="c">
+<img class="i" src="icons/icon-512.png" alt="">
+<h1>مداد السيرة</h1>
+<p>سيرة النبي ﷺ من ابن هشام، حلقة بعد حلقة.</p>
+<a class="b" href="https://apps.apple.com/app/id6842218979">حمّل للآيفون والآيباد</a>
+<a class="b" href="https://play.google.com/store/apps/details?id=com.midad">حمّل للأندرويد</a>
+<a class="b w" href="./">أو اقرأ على المتصفح</a>
+</div>
+</body>
+</html>

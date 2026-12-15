@@ -7,7 +7,7 @@ if (!DEMO) {
   sb = createClient(C.url, C.key);
 }
 
-import * as T from "./tree.js?v=13";
+import * as T from "./tree.js?v=14";
 import * as M from "./map.js?v=3";
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
@@ -43,7 +43,7 @@ async function fetchEpisodes() {
       if (error) throw error;
       EPS = data;
     }
-    store.set("eps", EPS);
+    store.set("eps", EPS); SIDX = null;
   } catch (e) { if (!EPS.length) throw e; }
 }
 
@@ -120,7 +120,20 @@ function renderHome() {
   if (c) c.scrollIntoView({ block: "nearest", inline: "center" });
 }
 
-function beatText(id) { return store.get("beats:" + id, []).map(b => (b.title || "") + " " + (b.kid_title || "")).join(" "); }
+// فهرس بحث في نصوص كل الحلقات المنشورة (يُجلب مرة عند أول بحث)
+let SIDX = null, SIDXING = false;
+async function loadSearchIndex() {
+  if (SIDX || SIDXING) return; SIDXING = true;
+  try {
+    let rows;
+    const ids = EPS.filter(e => e.published || admin).map(e => e.id);
+    if (DEMO) rows = (await loadSeed()).beats.filter(b => ids.includes(b.episode_id));
+    else { const { data, error } = await sb.from("beats").select("episode_id,title,body,kid_title,kid_body").in("episode_id", ids); if (error) throw error; rows = data; }
+    SIDX = {}; for (const b of rows) SIDX[b.episode_id] = (SIDX[b.episode_id] || "") + " " + [b.title, b.body, b.kid_title, b.kid_body].join(" ");
+    if (Q.trim()) renderList();
+  } catch { } finally { SIDXING = false; }
+}
+function beatText(id) { if (SIDX && SIDX[id]) return SIDX[id]; return store.get("beats:" + id, []).map(b => [b.title, b.body, b.kid_title, b.kid_body].join(" ")).join(" "); }
 function renderList() {
   const q = norm(Q.trim());
   const nums = epNum();
@@ -156,7 +169,7 @@ function renderList() {
     life.style.setProperty("--fill", r ? (r.offsetTop + 40) + "px" : "0px");
   });
 }
-document.addEventListener("input", ev => { if (ev.target.id === "q") { Q = ev.target.value; renderList(); } });
+document.addEventListener("input", ev => { if (ev.target.id === "q") { Q = ev.target.value; if (Q.trim()) loadSearchIndex(); renderList(); } });
 
 async function renderEpisode(id, focus) {
   const e = EPS.find(x => x.id === id);

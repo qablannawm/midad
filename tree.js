@@ -1,5 +1,5 @@
 // شجرة أنساب السيرة: الرسم، والتكبير، والبحث، وربط الأسماء داخل الحلقات
-import { P, LINKS, CLANS, TRIBES } from "./tree-data.js?v=13";
+import { P, LINKS, CLANS, TRIBES } from "./tree-data.js?v=14";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const DIAC = "[\\u064B-\\u0652\\u0670\\u0640]*";
