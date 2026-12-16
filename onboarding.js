@@ -33,18 +33,31 @@ const CSS = `
 .onb-dots i.on{width:26px;background:#c9b27a}
 .onb-go{width:100%;max-width:360px;height:54px;border:0;border-radius:16px;background:#c9b27a;color:#1c1b2e;font:800 17px/1 inherit;font-family:inherit;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.onb{animation:none}.onb-dots i{transition:none}}
+.onb-v{overflow:hidden;border-radius:24px}
+.onb-ban{transform:scale(1.08);transition:transform 6s ease-out}
+.onb-s.on .onb-ban{transform:scale(1)}
+.onb-k{position:absolute;top:14px;right:14px;background:rgba(21,20,31,.78);color:#c9b27a;border:1px solid #c9b27a66;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;backdrop-filter:blur(4px)}
+.onb-tags{position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:10px}
+.onb-tags b{display:flex;align-items:center;gap:6px;background:rgba(21,20,31,.85);color:#c9b27a;border:1px solid #c9b27a;border-radius:999px;padding:7px 14px;font-size:14px}
+.onb-tags svg{width:18px;height:18px}
+.onb-s h2,.onb-s p{opacity:0;transform:translateY(10px);transition:opacity .5s ease .15s,transform .5s ease .15s}
+.onb-s.on h2,.onb-s.on p{opacity:1;transform:none}
+.onb-s.on p{transition-delay:.3s}
+@media (prefers-reduced-motion:reduce){.onb-ban,.onb-s h2,.onb-s p{transition:none;transform:none}}
 `;
 
+// قصة قصيرة على خمس بطاقات: كل بطاقة مشهد، وتنتهي بدعوة لبدء الحلقة الأولى
 const SLIDES = [
-  { v: `<img class="onb-ban" src="img/banner.webp" alt="">`,
-    t: "أهلاً بك في مداد السيرة", p: "سيرة النبي ﷺ كما رواها ابن هشام، تُحكى قصةً بعد قصة." },
-  { v: `<div class="onb-fan" style="position:absolute;inset:0"><img src="img/e1-cover.webp" alt=""><img src="img/e2-cover.webp" alt=""><img src="img/e3-cover.webp" alt=""><span class="lk">حلقات جديدة تُنشر تباعاً</span></div>`,
-    t: "حلقات مصوّرة", p: "كل حلقة مقسّمة لمواضيع قصيرة، مع الصور وشرح الكلمات الصعبة." },
-  { v: `<img class="onb-ban" src="img/banner-kids.webp" alt="">`,
-    t: "نسخة للأطفال", p: "قصص مبسّطة ورسوم جميلة. بدّل بين «كبار» و«أطفال» من أعلى الشاشة." },
-  { v: `<div class="onb-tm"><div class="c"><svg><use href="#i-tree"/></svg>شجرة الأنساب</div><div class="c"><svg><use href="#i-map"/></svg>خريطة السيرة</div>
-      <div class="w">ثم أرضعته <b>حليمة السعدية</b> في بادية بني سعد، ورُدّ إلى أمه في <i>مكة</i>…</div></div>`,
-    t: "الأسماء والأماكن حيّة", p: "اضغط على أي اسم أو مكان في القصة، فتراه في الشجرة أو على الخريطة." },
+  { img: "img/e2-cover.webp", k: "قبل أكثر من ١٤٠٠ عام",
+    t: "في وادٍ غير ذي زرع…", p: "بين جبال مكة السوداء، بئرٌ مدفونة، وقبائل تتنازع، وقصةٌ ستغيّر وجه العالم." },
+  { img: "img/e3-cover.webp", k: "عام الفيل",
+    t: "وُلد يتيماً في مكة", p: "ورأت أمه حين حملت به نوراً أضاءت له قصور بُصرى من أرض الشام." },
+  { img: "img/e5-cover.webp", k: "في غار حراء", tm: 1,
+    t: "ثم جاءه الوحي: اقرأ", p: "تابع الأسماء والأماكن بنفسك: اضغط أي اسم أو مكان في القصة، فتراه في شجرة الأنساب أو على الخريطة." },
+  { img: "img/banner-kids.webp", k: "لأطفالك",
+    t: "وتُحكى القصة قبل النوم", p: "نسخة مبسّطة برسوم جميلة. بدّل بين «كبار» و«أطفال» من أعلى الشاشة." },
+  { img: "img/banner.webp", k: "الحلقة الأولى", last: 1,
+    t: "والقصة تبدأ من هنا", p: "سيرة النبي ﷺ كما رواها ابن هشام، حلقةً بعد حلقة." },
 ];
 
 export function maybeShow() {
@@ -52,19 +65,20 @@ export function maybeShow() {
   const st = document.createElement("style"); st.textContent = CSS; document.head.append(st);
   const el = document.createElement("div"); el.className = "onb"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "مرحباً");
   el.innerHTML = `<button class="onb-skip">تخطّي</button>
-    <div class="onb-track">${SLIDES.map(s => `<section class="onb-s"><div class="onb-v">${s.v}</div><h2>${s.t}</h2><p>${s.p}</p></section>`).join("")}</div>
+    <div class="onb-track">${SLIDES.map(s => `<section class="onb-s"><div class="onb-v"><img class="onb-ban" src="${s.img}" alt=""><span class="onb-k">${s.k}</span>${s.tm ? `<span class="onb-tags"><b><svg><use href="#i-tree"/></svg>الشجرة</b><b><svg><use href="#i-map"/></svg>الخريطة</b></span>` : ""}</div><h2>${s.t}</h2><p>${s.p}</p></section>`).join("")}</div>
     <div class="onb-ft"><div class="onb-dots">${SLIDES.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div><button class="onb-go">التالي</button></div>`;
   document.body.append(el);
   const tr = el.querySelector(".onb-track"), dots = [...el.querySelectorAll(".onb-dots i")], go = el.querySelector(".onb-go"), slides = [...el.querySelectorAll(".onb-s")];
-  let cur = 0;
+  let cur = 0; slides[0].classList.add("on");
   const close = () => { mark(); el.classList.add("out"); setTimeout(() => { el.remove(); st.remove(); }, 320); };
   const sync = () => {
     const w = tr.clientWidth || 1; cur = Math.min(SLIDES.length - 1, Math.max(0, Math.round(Math.abs(tr.scrollLeft) / w)));
     dots.forEach((d, i) => d.classList.toggle("on", i === cur));
-    go.textContent = cur === SLIDES.length - 1 ? "ابدأ القراءة" : "التالي";
+    go.textContent = cur === SLIDES.length - 1 ? "ابدأ الحلقة الأولى" : "التالي";
+    slides.forEach((x, i) => x.classList.toggle("on", i === cur));
   };
   tr.addEventListener("scroll", () => requestAnimationFrame(sync), { passive: true });
-  go.onclick = () => cur === SLIDES.length - 1 ? close() : slides[cur + 1].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  go.onclick = () => cur === SLIDES.length - 1 ? (close(), location.hash = "#e1") : slides[cur + 1].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
   el.querySelector(".onb-skip").onclick = close;
   addEventListener("keydown", function k(e) { if (!el.isConnected) return removeEventListener("keydown", k);
     if (e.key === "Escape") close(); if (e.key === "ArrowLeft") go.click(); if (e.key === "ArrowRight" && cur) slides[cur - 1].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); });
