@@ -9,13 +9,13 @@ const CSS = `
   padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);animation:onbIn .35s ease}
 @keyframes onbIn{from{opacity:0}to{opacity:1}}
 .onb.out{opacity:0;transition:opacity .3s ease}
-.onb-skip{position:absolute;top:calc(env(safe-area-inset-top) + 14px);left:16px;z-index:2;background:none;border:0;color:#a7a2b8;font:600 15px/1 inherit;font-family:inherit;padding:10px;cursor:pointer}
+.onb-skip{position:absolute;top:calc(env(safe-area-inset-top) + 14px);left:16px;z-index:2;background:none;border:0;color:#a7a2b8;font-family:inherit;font-size:17px;font-weight:600;padding:10px;cursor:pointer}
 .onb-track{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .onb-track::-webkit-scrollbar{display:none}
 .onb-s{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 28px 8px;box-sizing:border-box;text-align:center;min-width:0}
 .onb-v{width:100%;max-width:360px;height:min(46vh,380px);position:relative;margin-bottom:28px;display:flex;align-items:center;justify-content:center}
-.onb-s h2{font-size:clamp(24px,6.6vw,30px);line-height:1.35;margin:0 0 10px;color:#c9b27a;font-weight:800}
-.onb-s p{font-size:17px;line-height:1.8;margin:0;color:#c8c2d6;max-width:320px}
+.onb-s h2{font-size:clamp(28px,7.6vw,34px);line-height:1.35;margin:0 0 10px;color:#c9b27a;font-weight:700}
+.onb-s p{font-size:19px;line-height:1.7;margin:0;color:#c8c2d6;max-width:320px}
 .onb-ban{width:100%;height:100%;object-fit:cover;border-radius:24px;box-shadow:0 22px 50px -18px rgba(0,0,0,.7);border:1.5px solid #c9b27a55}
 .onb-fan img{position:absolute;width:46%;aspect-ratio:3/4;object-fit:cover;border-radius:16px;border:2px solid #c9b27a;box-shadow:0 18px 40px -14px rgba(0,0,0,.8);top:50%;left:50%}
 .onb-fan img:nth-child(1){transform:translate(-105%,-46%) rotate(-10deg)}
@@ -32,7 +32,7 @@ const CSS = `
 .onb-dots{display:flex;gap:8px}
 .onb-dots i{width:8px;height:8px;border-radius:99px;background:#4a4760;transition:all .25s}
 .onb-dots i.on{width:26px;background:#c9b27a}
-.onb-go{width:100%;max-width:360px;height:54px;border:0;border-radius:16px;background:#c9b27a;color:#1c1b2e;font:800 17px/1 inherit;font-family:inherit;cursor:pointer}
+.onb-go{width:100%;max-width:360px;height:54px;border:0;border-radius:16px;background:#c9b27a;color:#1c1b2e;font-family:inherit;font-size:20px;font-weight:700;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.onb{animation:none}.onb-dots i{transition:none}}
 .onb-v{overflow:hidden;border-radius:24px}
 .onb-ban{transform:scale(1.08);transition:transform 6s ease-out}
