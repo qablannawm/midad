@@ -1,4 +1,5 @@
 // شاشات الترحيب: تظهر مرة واحدة فقط عند أول فتح للتطبيق
+import { LAND } from "./map-geo.js?v=2";
 const KEY = "midad:onb1";
 const seen = () => { try { return localStorage.getItem(KEY) === "1"; } catch { return true; } };
 const mark = () => { try { localStorage.setItem(KEY, "1"); } catch { } };
@@ -44,20 +45,60 @@ const CSS = `
 .onb-s.on h2,.onb-s.on p{opacity:1;transform:none}
 .onb-s.on p{transition-delay:.3s}
 @media (prefers-reduced-motion:reduce){.onb-ban,.onb-s h2,.onb-s p{transition:none;transform:none}}
+.onb-svg{direction:ltr;width:100%;height:100%;border-radius:24px;background:radial-gradient(circle at 30% 20%,#2a2840,#1c1b2e 75%);border:1.5px solid #c9b27a55;font-family:inherit}
+.onb-svg text{text-anchor:middle;font-weight:700}
+.onb-svg .ln{fill:none;stroke:#4a4760;stroke-width:2.5}
+.onb-svg .hl{stroke:#c9b27a;stroke-width:3;stroke-dasharray:420;stroke-dashoffset:420}
+.onb-s.on .onb-svg .hl{animation:draw 1.6s ease .5s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.onb-svg .nd rect{fill:#24223a;stroke:#c9b27a88;stroke-width:1.5}.onb-svg .nd text{fill:#ece6d6;font-size:17px}
+.onb-svg .me rect{fill:#c9b27a;stroke:none}.onb-svg .me text{fill:#1c1b2e;font-size:18px}
+.onb-svg .tap rect{stroke:#c9b27a;stroke-width:2.5}.onb-svg .tap text{fill:#c9b27a}
+.onb-svg .rip,.onb-svg .rip2{fill:none;stroke:#fff;stroke-width:3;opacity:0;transform-box:fill-box;transform-origin:center}
+.onb-s.on .rip,.onb-s.on .rip2{animation:rip 1.8s ease-out .3s infinite}
+@keyframes rip{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(2.4)}}
+.onb-svg .bub{opacity:0}.onb-s.on .bub{animation:fade .5s ease 1.8s forwards}
+@keyframes fade{to{opacity:1}}
+.onb-svg .bub rect{fill:#c9b27a}.onb-svg .bub text{fill:#1c1b2e;font-size:16px}
+.mp .sea{fill:#121620}.mp .land{fill:#2b261f;stroke:#c9b27a;stroke-width:.8}
+.mp .hj{fill:none;stroke:#c9b27a;stroke-width:2;stroke-dasharray:5 4}
+.mp .pb{fill:#c9b27a}.mp .ps{fill:#a7a2b8}
+.mp .pt{fill:#c8c2d6;font-size:12px;text-anchor:end}.mp .pt.b{fill:#ece6d6;font-size:14px}
+.mp .call{opacity:0}.onb-s.on .mp .call{animation:fade .5s ease 1.4s forwards}
+.mp .call rect,.mp .call path{fill:#c9b27a}.mp .ct{fill:#1c1b2e;font-size:15px;text-anchor:end}.mp .cs{fill:#1c1b2e;font-size:12px;font-weight:600;text-anchor:end}
+@media (prefers-reduced-motion:reduce){.onb-s .hl{stroke-dashoffset:0}.onb-svg .bub,.mp .call{opacity:1}.onb-s.on .rip,.onb-s.on .rip2{animation:none}}
 `;
 
-// قصة قصيرة على خمس بطاقات: كل بطاقة مشهد، وتنتهي بدعوة لبدء الحلقة الأولى
+// أربع بطاقات: افتتاحية القصة، الشجرة، الخريطة، ونسخة الأطفال مع البداية
+const TREE = `<svg class="onb-svg" viewBox="0 0 360 380">
+  <path class="ln" d="M180 78V112M90 112H270M90 112V150M270 112V150M90 196V236M270 196V236"/>
+  <path class="ln hl" d="M180 78V112H90V150M90 196V236M180 112H270V150M270 196V236"/>
+  <g class="nd"><rect x="115" y="34" width="130" height="44" rx="22"/><text x="180" y="62">عبد المطلب</text></g>
+  <g class="nd"><rect x="30" y="150" width="120" height="46" rx="23"/><text x="90" y="179">عبد الله</text></g>
+  <g class="nd"><rect x="210" y="150" width="120" height="46" rx="23"/><text x="270" y="179">أبو طالب</text></g>
+  <g class="nd me"><rect x="22" y="236" width="136" height="50" rx="25"/><text x="90" y="268">محمد ﷺ</text></g>
+  <g class="nd tap"><rect x="210" y="236" width="120" height="50" rx="25"/><text x="270" y="268">علي</text><circle class="rip" cx="300" cy="276" r="10"/></g>
+  <g class="bub"><rect x="95" y="314" width="170" height="44" rx="14"/><text x="180" y="342">ابن عمّه وزوج ابنته</text></g>
+</svg>`;
+const P = (la, lo) => [((lo - 24) * 36.82).toFixed(1), ((40 - la) * 40).toFixed(1)];
+const PINS = [["مكة", 21.42, 39.83, 1], ["المدينة", 24.47, 39.61, 1], ["بدر", 23.78, 38.79], ["الطائف", 21.27, 40.42, 0, 1], ["خيبر", 25.7, 39.29], ["تبوك", 28.38, 36.57, 0, 1]];
+const [mx, my] = P(21.42, 39.83), [dx, dy] = P(24.47, 39.61);
+const MAP = `<svg class="onb-svg mp" viewBox="425 430 320 370">
+  <rect x="425" y="430" width="320" height="370" class="sea"/><path class="land" d="${LAND}"/>
+  <path class="hj" d="M${mx},${my} C${+mx - 40},${+my - 50} ${+dx - 30},${+dy + 50} ${dx},${dy}"/>
+  ${PINS.map(([n, la, lo, big, r]) => { const [x, y] = P(la, lo); return `<circle class="${big ? "pb" : "ps"}" cx="${x}" cy="${y}" r="${big ? 5 : 3.5}"/><text class="pt${big ? " b" : ""}" x="${r ? +x + 9 : +x - 9}" y="${+y + 5}"${r ? ` style="text-anchor:start"` : ""}>${n}</text>`; }).join("")}
+  <circle class="rip2" cx="${dx}" cy="${dy}" r="8"/>
+  <g class="call"><path d="M${+dx + 8},${dy} L${+dx + 22},${+dy - 8} L${+dx + 22},${+dy + 8}Z"/><rect x="${+dx + 21}" y="${+dy - 28}" width="140" height="56" rx="12"/><text x="${+dx + 151}" y="${+dy - 6}" class="ct">المدينة</text><text x="${+dx + 151}" y="${+dy + 16}" class="cs">إليها هاجر النبي</text></g>
+</svg>`;
 const SLIDES = [
   { img: "img/e2-cover.webp", k: "قبل أكثر من ١٤٠٠ عام",
-    t: "في وادٍ غير ذي زرع…", p: "بين جبال مكة السوداء، بئرٌ مدفونة، وقبائل تتنازع، وقصةٌ ستغيّر وجه العالم." },
-  { img: "img/e3-cover.webp", k: "عام الفيل",
-    t: "وُلد يتيماً في مكة", p: "ورأت أمه حين حملت به نوراً أضاءت له قصور بُصرى من أرض الشام." },
-  { img: "img/e5-cover.webp", k: "في غار حراء", tm: 1,
-    t: "ثم جاءه الوحي: اقرأ", p: "تابع الأسماء والأماكن بنفسك: اضغط أي اسم أو مكان في القصة، فتراه في شجرة الأنساب أو على الخريطة." },
-  { img: "img/banner-kids.webp", k: "لأطفالك",
-    t: "وتُحكى القصة قبل النوم", p: "نسخة مبسّطة برسوم جميلة. بدّل بين «كبار» و«أطفال» من أعلى الشاشة." },
-  { img: "img/banner.webp", k: "الحلقة الأولى", last: 1,
-    t: "والقصة تبدأ من هنا", p: "سيرة النبي ﷺ كما رواها ابن هشام، حلقةً بعد حلقة." },
+    t: "في وادٍ غير ذي زرع…", p: "بدأت قصةٌ غيّرت وجه العالم. سيرة النبي ﷺ كما رواها ابن هشام، حلقةً بعد حلقة." },
+  { v: TREE, k: "شجرة الأنساب",
+    t: "من هو؟ وما صلته بالنبي؟", p: "اضغط على أي اسم في القصة، فتظهر لك صلة قرابته بالنبي ﷺ في شجرة الأنساب." },
+  { v: MAP, k: "خريطة السيرة",
+    t: "أين وقعت الأحداث؟", p: "اضغط على أي مكان في القصة، فيأخذك إلى موقعه في الجزيرة العربية ويحكي لك ما جرى فيه." },
+  { img: "img/banner-kids.webp", k: "لك ولأطفالك", last: 1,
+    t: "والقصة تبدأ من هنا", p: "نسخة للكبار بالنص الأصلي، ونسخة مبسّطة للأطفال تُحكى قبل النوم." },
 ];
 
 export function maybeShow() {
@@ -65,7 +106,7 @@ export function maybeShow() {
   const st = document.createElement("style"); st.textContent = CSS; document.head.append(st);
   const el = document.createElement("div"); el.className = "onb"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "مرحباً");
   el.innerHTML = `<button class="onb-skip">تخطّي</button>
-    <div class="onb-track">${SLIDES.map(s => `<section class="onb-s"><div class="onb-v"><img class="onb-ban" src="${s.img}" alt=""><span class="onb-k">${s.k}</span>${s.tm ? `<span class="onb-tags"><b><svg><use href="#i-tree"/></svg>الشجرة</b><b><svg><use href="#i-map"/></svg>الخريطة</b></span>` : ""}</div><h2>${s.t}</h2><p>${s.p}</p></section>`).join("")}</div>
+    <div class="onb-track">${SLIDES.map(s => `<section class="onb-s"><div class="onb-v">${s.img ? `<img class="onb-ban" src="${s.img}" alt="">` : s.v}<span class="onb-k">${s.k}</span></div><h2>${s.t}</h2><p>${s.p}</p></section>`).join("")}</div>
     <div class="onb-ft"><div class="onb-dots">${SLIDES.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div><button class="onb-go">التالي</button></div>`;
   document.body.append(el);
   const tr = el.querySelector(".onb-track"), dots = [...el.querySelectorAll(".onb-dots i")], go = el.querySelector(".onb-go"), slides = [...el.querySelectorAll(".onb-s")];
