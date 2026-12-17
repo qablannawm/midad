@@ -89,7 +89,7 @@ function timelineHTML() {
   const nums = epNum();
   const cur = last && EPS.find(e => e.id === last.id);
   const pubCount = EPS.filter(e => e.published && !e.optional).length;
-  let h = `<div class="tl" aria-label="خطّ السيرة"><div class="tlh"><b>${cur ? "وصلتَ إلى الحلقة " + AR(nums[cur.id] || "") : "ابدأ رحلتك في السيرة"}</b><small>${cur ? esc(ageTxt(cur)) + " · " : ""}قرأتَ ${AR(seen.size)} من ${AR(pubCount)} ${pubCount > 2 && pubCount < 11 ? "حلقات" : "حلقة"}</small></div><div class="tls" id="tls"><div class="tlr">`;
+  let h = `<div class="tl" aria-label="خطّ السيرة"><div class="tlh"><b>${cur ? "وصلتَ إلى الحلقة " + AR(nums[cur.id] || "") : "ابدأ رحلتك في السيرة"}</b><small>${cur ? esc(ageTxt(cur)) + " · " : ""}أتممتَ ${AR(pathEps().filter(e => doneSet().has(e.id)).length)} من ${AR(pathEps().length)} ${pathEps().length > 2 && pathEps().length < 11 ? "حلقات" : "حلقة"}</small></div><div class="tls" id="tls"><div class="tlr">`;
   let part = -1;
   for (const e of EPS) {
     if (e.part !== part) { part = e.part; h += `<span class="tlp">${esc(PARTS[part] || "")}</span>`; }
@@ -100,12 +100,63 @@ function timelineHTML() {
   return h + `</div></div></div>`;
 }
 
+
+// ===== الرحلة: قفل ناعم، حلقة بعد حلقة =====
+const DK = () => mode === "kids" ? "done:kids" : "done";
+const doneSet = () => new Set(store.get(DK(), []));
+const pathEps = () => EPS.filter(e => e.published && !e.optional && (mode !== "kids" || e.kids_ready));
+const nextEp = () => { const d = doneSet(); return pathEps().find(e => !d.has(e.id)) || null; };
+const upcomingEp = () => EPS.find(e => !e.optional && !(e.published && (mode !== "kids" || e.kids_ready))) || null;
+function isSoft(e) {
+  if (admin || e.optional || !e.published) return false;
+  const P = pathEps(), nx = nextEp(); if (!nx) return false;
+  const i = P.indexOf(e); return i > P.indexOf(nx);
+}
+function markDone(id) { const d = store.get(DK(), []); if (!d.includes(id)) { d.push(id); store.set(DK(), d); } }
+function journeyHTML() {
+  const P = pathEps(); if (!P.length) return "";
+  const d = doneSet(), n = P.filter(e => d.has(e.id)).length, nx = nextEp(), nums = epNum();
+  const bar = `<span class="jbar"><i style="width:${Math.round(n / P.length * 100)}%"></i></span><small>أتممتَ ${AR(n)} من ${AR(P.length)}</small>`;
+  if (nx) {
+    const last = store.get("last", null), mid = last && last.id === nx.id && last.b;
+    return `<button class="cont jr" data-ep="${nx.id}" ${mid ? `data-b="${last.b}"` : ""} type="button"><span class="n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>${n ? "تابع رحلتك" : "ابدأ رحلتك"} · الحلقة ${AR(nums[nx.id])}</b><small>${esc(nx.title)}</small>${bar}</span></button>`;
+  }
+  const up = upcomingEp();
+  return `<div class="cont jr" style="cursor:default"><span class="n">✓</span><span><b>أحسنت! وصلتَ لآخر حلقة منشورة</b><small>${up ? "الحلقة التالية: " + esc(up.title) + " · تُنشر قريباً" : "أتممتَ السيرة كلها"}</small>${bar}</span></div>`;
+}
+function jModal(html) {
+  let m = $("jm"); if (!m) { m = document.createElement("div"); m.id = "jm"; m.className = "jm"; document.body.appendChild(m); }
+  m.innerHTML = `<div class="jbox">${html}</div>`; m.classList.add("on");
+}
+function jClose() { const m = $("jm"); if (m) m.classList.remove("on"); }
+function softPrompt(e) {
+  const nx = nextEp(), nums = epNum();
+  jModal(`<div class="jlk"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></div><h3>لم تصل لهذه الحلقة بعد</h3>
+  <p>رحلتك الآن عند الحلقة ${AR(nums[nx.id])}: ${esc(nx.title)}</p>
+  <button class="btn on" type="button" data-jgo="${nx.id}">ابدأ من حيث توقفت</button>
+  <button class="btn" type="button" data-jgo="${e.id}">اقرأها على أي حال</button>`);
+}
+function finishEp(id) {
+  markDone(id);
+  const nx = nextEp(), nums = epNum();
+  if (nx) return jModal(`<div class="jcel">🎉</div><h3>أحسنت! أتممتَ الحلقة</h3><p>الحلقة التالية في رحلتك</p>
+    <button class="cont" type="button" data-jgo="${nx.id}"><span class="n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>الحلقة ${AR(nums[nx.id])} · ${esc(nx.title)}</b><small>${esc(nx.when_txt || "")}</small></span></button>
+    <button class="btn" type="button" data-jgo="">العودة للرئيسية</button>`);
+  const up = upcomingEp();
+  jModal(`<div class="jcel">🌙</div><h3>أحسنت! وصلتَ لآخر حلقة منشورة</h3>
+    <p>${up ? "الحلقة التالية: <b>" + esc(up.title) + "</b> تُنشر قريباً" : "أتممتَ السيرة كلها، جزاك الله خيراً"}</p>
+    ${pushBox().replace("نبّهني بكل حلقة جديدة", "🔔 نبّهني عند النشر")}
+    <button class="btn" type="button" data-jgo="">العودة للرئيسية</button>`);
+}
+
 function renderHome() {
   const last = store.get("last", null);
   const lastEp = last && EPS.find(e => e.id === last.id && e.published);
   let h = timelineHTML();
   h += `<div class="hero"><img src="img/${mode === "kids" ? "banner-kids" : "banner"}.webp" alt="مداد السيرة" width="1200" height="780" onerror="if(!this.dataset.r){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}"><p>${mode === "kids" ? "قصة النبي ﷺ مصوَّرةً للأطفال" : "سيرة النبي ﷺ كما رواها ابن هشام"}</p></div>`;
-  if (lastEp) h += `<button class="cont" data-ep="${lastEp.id}" data-b="${last.b}" type="button"><span class="n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>تابع من حيث توقفت</b><small>${esc(lastEp.title)}</small></span></button>`;
+  h += journeyHTML();
+  const nx0 = nextEp();
+  if (lastEp && !doneSet().has(lastEp.id) && (!nx0 || nx0.id !== lastEp.id)) h += `<button class="cont" data-ep="${lastEp.id}" data-b="${last.b}" type="button"><span class="n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>تابع من حيث توقفت</b><small>${esc(lastEp.title)}</small></span></button>`;
   h += pushBox();
   if (admin) h += `<div class="adm"><b>لوحة التحكم</b> · مسجّل كمشرف<div class="row"><button class="btn" id="imp" type="button">استيراد المحتوى من seed</button><button class="btn" id="out" type="button">خروج</button></div></div>`;
   const parts = [...new Set(EPS.map(e => e.part))];
@@ -156,11 +207,12 @@ function renderList() {
     const open = e.published || admin;
     const tag = admin && !e.published ? "مسودة" : mode === "kids" && e.published && !e.kids_ready ? "للكبار الآن" : "";
     const ahead = EPS.indexOf(e) > reachIdx;
-    h += `<button class="card ${open ? "" : "locked"} ${ahead ? "ahead" : "reached"} ${e.optional ? "opt" : ""}" ${open ? `data-ep="${e.id}"` : "disabled"} type="button">
+    const soft = isSoft(e), done = doneSet().has(e.id);
+    h += `<button class="card ${open ? "" : "locked"} ${soft ? "soft" : ""} ${done ? "done" : ""} ${ahead ? "ahead" : "reached"} ${e.optional ? "opt" : ""}" ${open ? `data-ep="${e.id}"` : "disabled"} ${soft ? "data-soft" : ""} type="button">
       <span class="age">${ageChip(e)}</span>
-      <span class="cimg">${`<img src="${cover(e)}" alt="" loading="lazy" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">`}<span class="ph">${open ? "" : `<svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>`}</span></span>
+      <span class="cimg">${`<img src="${cover(e)}" alt="" loading="lazy" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">`}<span class="ph">${open && !soft ? "" : `<svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>`}</span>${done ? `<span class="dn">✓</span>` : ""}</span>
       <span class="ctx"><b>${e.optional ? "حلقة إضافية" : "الحلقة " + AR(nums[e.id])} · ${esc(e.title)}</b>
-      <small>${open ? esc(e.when_txt) : "تُنشر قريباً"}</small>${tag ? `<em>${tag}</em>` : ""}</span></button>`;
+      <small>${!open ? "تُنشر قريباً" : soft ? "لم تصل إليها بعد" : esc(e.when_txt)}</small>${tag ? `<em>${tag}</em>` : ""}</span></button>`;
   }
   if (!list.length) h += `<p class="empty">لا توجد نتائج. جرّب كلمة أخرى.</p>`;
   $("list").innerHTML = h + `</div>`;
@@ -191,6 +243,7 @@ async function renderEpisode(id, focus) {
   if (kids && !list.length) h += `<div class="empty"><div class="lock"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></div>نسخة الأطفال لهذه الحلقة قادمة قريباً</div>`;
   if (kids && list.length) h += kidsPager(list);
   else h += list.map(b => beatHTML(b, kids)).join("");
+  if (list.length) { const dn = doneSet().has(id); h += `<div class="fin"><button class="btn ${dn ? "" : "on"}" id="fin" type="button">${dn ? "✓ أتممتَ هذه الحلقة" : "أتممتُ الحلقة ✓"}</button></div>`; }
   $("app").innerHTML = h;
   if (kids) bindPager();
   store.set("last", { id, b: focus ?? 0 });
@@ -246,7 +299,7 @@ function editorHTML(b) {
 // ===== التنقّل =====
 function route() {
   const [id, b] = location.hash.slice(1).split(":");
-  closeSheet();
+  closeSheet(); jClose();
   document.body.classList.toggle("treepage", id === "tree" || id === "tribes" || id === "map");
   TREE = MAP = null;
   if (id === "tree" || id === "tribes") return renderTree(b, id === "tribes");
@@ -277,7 +330,12 @@ document.addEventListener("click", async ev => {
   const ch = ev.target.closest("[data-cat]");
   if (ch) { CAT = ch.dataset.cat; document.querySelectorAll("[data-cat]").forEach(b => b.classList.toggle("on", b === ch)); renderList(); return; }
   const t = ev.target;
+  const jg = t.closest("[data-jgo]");
+  if (jg) { jClose(); location.hash = jg.dataset.jgo; if (!jg.dataset.jgo) route(); return; }
+  if (t.closest("#jm") && !t.closest(".jbox")) return jClose();
+  if (t.closest("#fin")) return finishEp(location.hash.slice(1).split(":")[0]);
   const ep = t.closest("[data-ep]");
+  if (ep && ep.hasAttribute("data-soft")) { const e = EPS.find(x => x.id === ep.dataset.ep); if (e && isSoft(e)) return softPrompt(e); }
   if (ep) { location.hash = ep.dataset.ep + (ep.dataset.b ? ":" + ep.dataset.b : ""); return; }
   if (t.closest("#home") || t.closest("#bk")) { location.hash = ""; return; }
   if (t.closest("#mA")) return setMode("adult");

@@ -219,6 +219,16 @@ html,body{overscroll-behavior-y:contain}
 .ptr.ready{background:var(--gold);color:#14120F}
 .ptr.spin{transition:transform .2s}.ptr.spin span{display:block;width:18px;height:18px;border:2.5px solid var(--gold);border-top-color:transparent;border-radius:50%;font-size:0;animation:ptrs .7s linear infinite}
 @keyframes ptrs{to{transform:rotate(360deg)}}
+.jbar{display:block;height:6px;border-radius:9px;background:var(--line);margin:8px 0 3px;overflow:hidden}.jbar i{display:block;height:100%;background:var(--gold);border-radius:9px;transition:width .5s}
+.cont.jr{border-width:1.5px;box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 14%,transparent)}.cont.jr>span:last-child{flex:1;min-width:0}
+.card.soft .ctx{opacity:.6}.card.soft .cimg img{filter:grayscale(.35) brightness(.55)}.card.soft .cimg .ph{z-index:2}.card.soft .cimg .ph .ic{width:22px;height:22px;padding:8px;border-radius:50%;background:#14120Fb3;border:1px solid var(--line);box-sizing:content-box;color:var(--soft)}
+.dn{position:absolute;z-index:3;inset-inline-end:10px;top:10px;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#14120F;display:grid;place-items:center;font-weight:700;font-size:16px}
+.fin{text-align:center;margin:26px 0 10px}.fin .btn{font-size:19px;padding:12px 26px;border-radius:999px}
+.jm{position:fixed;inset:0;z-index:60;background:#0009;display:none;align-items:flex-end;justify-content:center}.jm.on{display:flex}
+.jbox{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));text-align:center;animation:jup .3s ease}
+.jbox h3{font:700 24px/1.4 "Markazi Text",serif;color:var(--gold);margin:6px 0}.jbox p{margin:4px 0 14px;color:var(--soft);font-size:18px}.jbox .btn{display:block;width:100%;margin:8px 0;font-size:18px;padding:11px}.jbox .cont{text-align:start}
+.jcel{font-size:44px}.jlk .ic{width:34px;height:34px;color:var(--gold)}
+@keyframes jup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 </style>
 </head>
 <body>
@@ -266,8 +276,8 @@ html,body{overscroll-behavior-y:contain}
 <main id="app"><p class="empty">جارٍ التحميل…</p></main>
 <footer class="ft"><a href="privacy.html">سياسة الخصوصية</a></footer>
 <div class="toast" id="toast"></div>
-<script src="config.js?v=29"></script>
-<script type="module" src="app.js?v=29"></script>
+<script src="config.js?v=30"></script>
+<script type="module" src="app.js?v=30"></script>
 <script>/* إذا علق التحميل بعد تحديث (تبديل عامل الخدمة)، أعد التحميل مرة واحدة */
 setTimeout(function(){var a=document.getElementById("app");if(a&&a.querySelector("p.empty")&&/التحميل/.test(a.textContent)&&!sessionStorage.getItem("midadRl")){sessionStorage.setItem("midadRl","1");location.reload();}},7000);</script>
 </body>
