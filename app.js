@@ -8,7 +8,7 @@ if (!DEMO) {
 }
 
 import * as T from "./tree.js?v=15";
-import * as M from "./map.js?v=8";
+import * as M from "./map.js?v=9";
 const $ = id => document.getElementById(id);
 
 // ===== علامة ﷺ: خط Markazi لا يحويها، فنضعها في عنصر بخطٍّ يحويها حتى لا ينكسر تشكيل ما قبلها =====

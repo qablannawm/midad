@@ -226,7 +226,7 @@ body.treepage main{max-width:none;padding:0}body.treepage .ft{display:none}
 .mv .pa{fill:#5F7F46;opacity:.85}
 .mv .twa{fill:#4A3E2E;opacity:.55}
 .mv .tw,.mv .twc,.mv .mplan,.mv .dar,.mv .dar-c{display:none}.mv.zh .tw,.mv.zh .mplan,.mv.zh .dar,.mv.zh .dar-c{display:block}.mv.z5on .twc{display:block}
-.mv .tw path{fill:#5E4E39}.mv .twc path{fill:#2E271F}
+.mv .tw path{fill:#7A6548}.mv .twc path{fill:#352C22}
 .mv .mtf{fill:#C9B27A;opacity:.22}.mv .mtf2{fill:#C9B27A;opacity:.32}
 .mv .kh{fill:none;stroke:#D9826A;stroke-width:2.5;stroke-dasharray:7 4;vector-effect:non-scaling-stroke}
 .mv .dar{fill:#8A6E43;stroke:#E8C46A;stroke-width:1.1;vector-effect:non-scaling-stroke}.mv .dar-c{fill:#3A3125}
@@ -237,6 +237,12 @@ body.treepage main{max-width:none;padding:0}body.treepage .ft{display:none}
 .mv .door{fill:#E8C46A}.mv .hjr{fill:#3E4E86;stroke:#C9D3F0;stroke-width:.6;vector-effect:non-scaling-stroke}.mv .hjr-a{fill:#4A5C9E}.mv .hjr-y{fill:#2C3760;stroke:#C9D3F0;stroke-width:.4;vector-effect:non-scaling-stroke}
 /* الخطوط المتقطعة تُحسب على طول المسار كله بوحدات الشاشة، فتثقل جداً عند التكبير الكبير */
 .mv.z4on .rt path.on,.mv.z5on .rd,.mv.z5on .kh,.mv.z5on .wd2{stroke-dasharray:none}
+.mv .qt{fill:#7A6440;fill-opacity:.3;stroke:#C2A774;stroke-width:1.3;stroke-opacity:.85;stroke-dasharray:7 3 2 3;stroke-linejoin:round;vector-effect:non-scaling-stroke}.mv.zh .qt{fill-opacity:.12}
+.mv .plz{fill:#D6BF86;opacity:.3}
+.mv .ln{fill:none;stroke:#9C8660;stroke-width:1.1;opacity:.5;stroke-linecap:round;vector-effect:non-scaling-stroke}.mv .ln1{stroke-width:2;opacity:.6}.mv .ln2{stroke:#C9A65E;stroke-width:1.5;opacity:.75}.mv .ln3{display:none;stroke-width:.9;opacity:.4}.mv.zh .ln3{display:block}
+.mv .atm{display:none;fill:#4A3C2A;stroke:#C9A65E;stroke-width:1;vector-effect:non-scaling-stroke}.mv.zh .atm{display:block}
+.mv .pm.k-gate .mk{fill:#C9A65E;stroke:#14120F;stroke-width:1}.mv .plb.k-gate text{font-size:14px;font-weight:600;fill:#E6D2A4}
+.mv .plb.k-lane text{font-size:12px;font-weight:500;font-style:italic;fill:#D8C59A;text-anchor:middle;opacity:.85}
 .mv .qbr{fill:#5E8C5A}.mv .masa{fill:#7A6748;stroke:#E8C46A;stroke-width:1;stroke-opacity:.6;vector-effect:non-scaling-stroke}.mv .masl{fill:none;stroke:#E8C46A;stroke-width:1.2;stroke-dasharray:4 6;opacity:.5;vector-effect:non-scaling-stroke}.mv.z5on .masl{stroke-dasharray:none;opacity:.3}.mv .sq{fill:none;stroke:#C2A877;stroke-width:.8;stroke-dasharray:3 2;vector-effect:non-scaling-stroke}
 .pmini{height:220px;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:8px 0 10px}
 .pn.pl{border-bottom-style:dashed;border-bottom-color:#8FB3C9}
@@ -362,8 +368,8 @@ body:has(.pnav) .toast{bottom:calc(86px + env(safe-area-inset-bottom))}
 <main id="app"><div class="skel"><i style="height:44px"></i><i style="height:110px"></i><i style="height:72px"></i><i style="height:180px"></i><p class="empty sr">جارٍ التحميل…</p></div></main>
 <footer class="ft"><a href="privacy.html">سياسة الخصوصية</a></footer>
 <div class="toast" id="toast"></div>
-<script src="config.js?v=34"></script>
-<script type="module" src="app.js?v=34"></script>
+<script src="config.js?v=35"></script>
+<script type="module" src="app.js?v=35"></script>
 <script>/* إذا علق التحميل بعد تحديث (تبديل عامل الخدمة)، أعد التحميل مرة واحدة */
 setTimeout(function(){var a=document.getElementById("app");if(a&&a.querySelector("p.empty")&&/التحميل/.test(a.textContent)&&!sessionStorage.getItem("midadRl")){sessionStorage.setItem("midadRl","1");location.reload();}},7000);</script>
 </body>
