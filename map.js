@@ -1,14 +1,14 @@
 // خريطة السيرة: رسم الجزيرة العربية، والتكبير، والأماكن والطرق
 import { GEO, LAND, COAST } from "./map-geo.js?v=2";
-import { PLACES, REGIONS, ROUTES } from "./map-data.js?v=2";
-import { cityLayer, CITY_DEFS } from "./map-city.js?v=1";
+import { PLACES, REGIONS, ROUTES } from "./map-data.js?v=3";
+import { cityLayer, CITY_DEFS } from "./map-city.js?v=2";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const norm = t => String(t || "").replace(/[ً-ْٰـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").trim();
 const proj = (la, lo) => [(lo - GEO.L0) * GEO.S * GEO.C, (GEO.A1 - la) * GEO.S];
 
-export const KIND = { city: ["مدينة", "#E8C46A"], battle: ["غزوة", "#D9826A"], site: ["موضع", "#B8AC96"], kaaba: ["معلم", "#E8C46A"], mark: ["معلم", "#E8C46A"], mount: ["جبل", "#B08B5E"], area: ["منطقة", "#9C8F7A"] };
-const TIER = [0, 2.2, 7, 45, 700];   // مستويات التكبير (مضاعفات تكبير البداية)
+export const KIND = { city: ["مدينة", "#E8C46A"], battle: ["غزوة", "#D9826A"], site: ["موضع", "#B8AC96"], kaaba: ["معلم", "#E8C46A"], mark: ["معلم", "#E8C46A"], mount: ["جبل", "#B08B5E"], area: ["منطقة", "#9C8F7A"], house: ["دار", "#D9B877"] };
+const TIER = [0, 2.2, 7, 45, 700, 5200];   // مستويات التكبير (مضاعفات تكبير البداية)
 export const PL = {}, RT = {};
 for (const [id, n, la, lo, o] of PLACES) { const [x, y] = proj(la, lo); PL[id] = { id, n, x, y, raw: [la, lo], ...o }; }
 for (const [id, n, pts, o] of ROUTES) RT[id] = { id, n, pts: pts.map(p => proj(p[0], p[1])), raw: pts, ...o };
@@ -87,7 +87,7 @@ export function mount(el, { onSelect } = {}) {
       : p.k === "mark" ? `<rect x="-6" y="-6" width="12" height="12" rx="2" fill="${c}"/>`
       : p.k === "battle" ? `<rect x="-5" y="-5" width="10" height="10" transform="rotate(45)" fill="${c}"/>`
       : p.k === "mount" ? `<path d="M-6,4L0,-6L6,4Z" fill="${c}"/>`
-      : p.k === "area" ? `` : `<circle r="${p.k === "city" ? 5.5 : 4}" fill="${c}"/>`;
+      : p.k === "area" ? `` : p.k === "house" ? `<rect x="-4" y="-4" width="8" height="8" rx="1.5" fill="${c}"/>` : `<circle r="${p.k === "city" ? 5.5 : 4}" fill="${c}"/>`;
     h += `<g class="pm z${p.z} k-${p.k}" data-id="${p.id}" data-x="${p.x}" data-y="${p.y}"><circle class="hit" r="16"/><circle class="ring" r="11"/>${mk}</g>`;
     lab += `<g class="plb z${p.z} k-${p.k}" data-lid="${p.id}" data-x="${p.x}" data-y="${p.y}"><text x="${p.k === "kaaba" ? 16 : p.k === "area" ? 0 : 11}" dy="5">${esc(p.n)}</text></g>`;
   }
@@ -111,7 +111,7 @@ export function mount(el, { onSelect } = {}) {
   const [ax, ay] = proj(32, 34), [bx, by] = proj(12, 56);
   const KB = Math.min(r0.width / (bx - ax), r0.height / (by - ay));
   let k = KB, tx = 0, ty = 0, raf = 0, sel = null;
-  const clampK = v => Math.max(KB * .6, Math.min(KB * 3000, v));
+  const clampK = v => Math.max(KB * .6, Math.min(KB * 26000, v));
   const apply = () => {
     vp.setAttribute("transform", `translate(${tx},${ty}) scale(${k})`);
     const s = 1 / k;
@@ -134,7 +134,7 @@ export function mount(el, { onSelect } = {}) {
   const fit = now => fitBox(ax, ay, bx, by, .5, now);
   const focus = (id, kk, yFrac = .4, now) => {
     const p = PL[id]; if (!p) return; const r = svg.getBoundingClientRect();
-    const k2 = clampK(kk || Math.max(k, KB * (id === "kaaba" || id === "masjid" ? 1500 : [1.4, 3, 9, 300, 1400][p.z])));
+    const k2 = clampK(kk || Math.max(k, KB * (id === "kaaba" ? 1500 : id === "masjid" ? 15000 : [1.4, 3, 9, 300, 1400, 15000][p.z])));
     const t2 = [r.width / 2 - p.x * k2, r.height * yFrac - p.y * k2];
     if (now) { k = k2; [tx, ty] = t2; apply(); } else anim(k2, ...t2);
   };
@@ -190,7 +190,7 @@ export function mount(el, { onSelect } = {}) {
   return {
     enter: id => {
       select(null, { silent: true });
-      const c = PL[id === "makka" ? "kaaba" : "masjid"], dlat = id === "makka" ? .024 : .034, dlon = id === "makka" ? .03 : .032;
+      const c = PL[id === "makka" ? "kaaba" : "masjid"], dlat = id === "makka" ? .013 : .012, dlon = id === "makka" ? .012 : .012;
       const [x0, y0] = proj(c.raw[0] + dlat, c.raw[1] - dlon), [x1, y1] = proj(c.raw[0] - dlat, c.raw[1] + dlon);
       fitBox(x0, y0, x1, y1, .45);
     },

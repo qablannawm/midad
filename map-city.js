@@ -8,7 +8,7 @@ const at = (la0, lo0) => (dx, dy) => P(la0 + dy / 111320, lo0 + dx / (111320 * M
 const U = GEO.S / 111320; // وحدة رسم لكل متر تقريباً
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const f = n => n.toFixed(4);
+const f = n => n.toFixed(5);
 const poly = pts => "M" + pts.map(p => f(p[0]) + "," + f(p[1])).join("L") + "Z";
 // منحنى ناعم مغلق أو مفتوح يمر بالنقاط
 const curve = (p, closed) => {
@@ -81,6 +81,44 @@ function palms(o, cx, cy, r, n) {
   return `<g class="pa">${h}</g>`;
 }
 
+
+// ===== بلدة كثيفة: بيوت متلاصقة تفصلها أزقّة، على نمط مجسّمات المتاحف =====
+// streets: خطوط الأزقّة بالأمتار، inside(x,y): هل النقطة داخل العمران، step: كثافة البيوت
+function segDist(px, py, a, b) {
+  const vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy || 1;
+  const t = Math.max(0, Math.min(1, ((px - a[0]) * vx + (py - a[1]) * vy) / l2));
+  const qx = a[0] + vx * t - px, qy = a[1] + vy * t - py;
+  return [Math.hypot(qx, qy), Math.atan2(vy, vx)];
+}
+function town(o, { streets, inside, step = 22, gap = 6, x0, x1, y0, y1, court = .14, base = 0 }) {
+  let H = "", C = "", R = "";
+  const segs = []; for (const st of streets) for (let i = 0; i < st.length - 1; i++) segs.push([st[i], st[i + 1], st.w || gap]);
+  for (let y = y0; y <= y1; y += step) for (let x = x0; x <= x1; x += step) {
+    const cx = x + (rnd() - .5) * step * .35, cy = y + (rnd() - .5) * step * .35;
+    const dens = inside(cx, cy); if (!dens || rnd() > dens) continue;
+    let best = [1e9, 0], bw = gap;
+    for (const [a, b, w] of segs) { const d = segDist(cx, cy, a, b); if (d[0] < best[0]) { best = d; bw = w; } }
+    if (best[0] < bw + 4) continue;                           // الزقاق نفسه فارغ
+    const ang = (best[0] < 34 ? best[1] : base) + (rnd() - .5) * .14;
+    const w = step * (.78 + rnd() * .2), d = step * (.7 + rnd() * .26), c = Math.cos(ang), sn = Math.sin(ang);
+    const corner = (u, v) => o(cx + u * c - v * sn, cy + u * sn + v * c);
+    const pts = [corner(-w / 2, -d / 2), corner(w / 2, -d / 2), corner(w / 2, d / 2), corner(-w / 2, d / 2)];
+    H += "M" + pts.map(p => f(p[0]) + "," + f(p[1])).join("L") + "Z";
+    if (rnd() < court) { const k = .42; const q = [corner(-w * k / 2, -d * k / 2), corner(w * k / 2, -d * k / 2), corner(w * k / 2, d * k / 2), corner(-w * k / 2, d * k / 2)]; C += "M" + q.map(p => f(p[0]) + "," + f(p[1])).join("L") + "Z"; }
+    else if (rnd() < .5) { const a = corner(-w / 2, 0), b = corner(w / 2, 0); R += `M${f(a[0])},${f(a[1])}L${f(b[0])},${f(b[1])}`; }   // خط السقف (جريد)
+  }
+  return `<g class="tw"><path class="tw-h" d="${H}"/><path class="tw-r" d="${R}"/><path class="tw-c" d="${C}"/></g>`;
+}
+// دار معروفة: مستطيل مذهّب بفناء
+function dar(o, x, y, w, d, ang = 0) {
+  const c = Math.cos(ang), sn = Math.sin(ang), corner = (u, v) => o(x + u * c - v * sn, y + u * sn + v * c);
+  const r = (k) => "M" + [corner(-w * k / 2, -d * k / 2), corner(w * k / 2, -d * k / 2), corner(w * k / 2, d * k / 2), corner(-w * k / 2, d * k / 2)].map(p => f(p[0]) + "," + f(p[1])).join("L") + "Z";
+  return `<path class="dar" d="${r(1)}"/><path class="dar-c" d="${r(.45)}"/>`;
+}
+const well = (o, x, y, r = 4) => { const [px, py] = o(x, y); return `<circle class="wl" cx="${f(px)}" cy="${f(py)}" r="${f(r * U)}"/>`; };
+const rectM = (o, x, y, w, d) => { const a = o(x - w / 2, y + d / 2), b = o(x + w / 2, y - d / 2); return [a[0], a[1], b[0] - a[0], b[1] - a[1]]; };
+const R = (o, cls, x, y, w, d) => { const [a, b, ww, dd] = rectM(o, x, y, w, d); return `<rect class="${cls}" x="${f(a)}" y="${f(b)}" width="${f(ww)}" height="${f(dd)}"/>`; };
+
 function makka() {
   seed = 11;
   const o = at(21.4225, 39.8262);
@@ -100,11 +138,64 @@ function makka() {
   const h2 = at(21.4575, 39.858); h += mountain(h2, 0, 0, 520, 420, .4);   // حراء
   const h3 = at(21.377, 39.85); h += mountain(h3, 0, 0, 700, 520, -.2);    // ثور
   const mi = at(21.4133, 39.8933); h += `<path class="wd" d="${wadi(mi, [[-1600, 300], [0, 0], [1600, -350]], 260)}"/>` + mountain(mi, 0, 900, 1400, 420, -.1) + mountain(mi, 200, -800, 1400, 380, -.15);
-  h += houses(o, spine, 330, 420, [[0, 0, 95]]);
+  // أزقّة مكة تتفرّع من صحن الكعبة على امتداد الوادي ونحو الشعاب
+  const mkSt = [
+    [[0, 60], [60, 300], [150, 650], [220, 1250]], [[0, -60], [-60, -320], [-140, -700], [-330, -1250]],
+    [[60, 0], [260, 40], [480, 120], [700, 260]], [[-60, 0], [-260, -40], [-420, -120]],
+    [[40, 40], [220, 260], [420, 420]], [[-40, 40], [-200, 230], [-300, 480]], [[40, -40], [240, -200], [420, -420], [560, -700]],
+    [[-40, -40], [-220, -220], [-260, -520]], [[150, 650], [-60, 820], [-260, 1000]], [[220, 1250], [420, 1150], [640, 1050]],
+    [[-140, -700], [80, -760], [300, -900]], [[-330, -1250], [-560, -1100]], [[150, 420], [330, 520]], [[-60, -320], [-250, -360]]
+  ];
+  const mtns = [[620, -40, 330, 470], [-720, 280, 420, 590], [900, -1150, 470, 370], [-800, -1300, 370, 330], [-500, 1550, 330, 250], [1000, 1100, 370, 310]];
+  const inMt = (x, y) => mtns.some(([mx, my, rx, ry]) => ((x - mx) / rx) ** 2 + ((y - my) / ry) ** 2 < 1);
+  h += town(o, {
+    streets: mkSt, step: 24, base: 1.32, x0: -900, x1: 900, y0: -1500, y1: 1500,
+    inside: (x, y) => {
+      const r = Math.hypot(x, y); if (r < 62 || inMt(x, y)) return 0;
+      let dm = 1e9; for (let i = 0; i < spine.length - 1; i++) dm = Math.min(dm, segDist(x, y, spine[i], spine[i + 1])[0]);
+      const core = Math.max(0, 1 - r / 1500);
+      return dm < 420 ? Math.min(1, .35 + core * .9) : dm < 620 ? core * .35 : 0;
+    }
+  });
+  // آبار مكة القديمة
+  h += well(o, -380, 260) + well(o, 300, -380) + well(o, -150, -820) + well(o, 260, 900) + well(o, 520, 300);
+  // الدُّور المعروفة (مواضع تقريبية)
+  h += dar(o, 230, 210, 30, 24, .3) + dar(o, 320, 170, 22, 18, .2) + dar(o, 180, 330, 32, 26, .4) + dar(o, 190, 90, 26, 20, .25) + dar(o, -200, -120, 24, 20, -.2) + dar(o, 40, -380, 28, 22, .1) + dar(o, 207, -100, 26, 22, .2) + dar(o, -52, 67, 30, 26, .1);
   // صحن الكعبة
   const [kx, ky] = o(0, 0);
-  h += `<circle class="mtf" cx="${f(kx)}" cy="${f(ky)}" r="${f(70 * U)}"/><circle class="mtf2" cx="${f(kx)}" cy="${f(ky)}" r="${f(38 * U)}"/>`;
+  h += `<circle class="mtf" cx="${f(kx)}" cy="${f(ky)}" r="${f(58 * U)}"/><circle class="mtf2" cx="${f(kx)}" cy="${f(ky)}" r="${f(30 * U)}"/>`;
+  // الكعبة وحِجر إسماعيل والمقام وزمزم
+  { const c = Math.cos(.18), sn = Math.sin(.18), cr = (u, v) => o(u * c - v * sn, u * sn + v * c);
+    h += `<path class="kb" d="M${[cr(-6, -5), cr(6, -5), cr(6, 5), cr(-6, 5)].map(p => f(p[0]) + "," + f(p[1])).join("L")}Z"/>`;
+    const a = cr(-6, 5), b = cr(6, 5), m = cr(0, 16);
+    h += `<path class="hj" d="M${f(a[0])},${f(a[1])}Q${f(m[0] * 2 - (a[0] + b[0]) / 2)},${f(m[1] * 2 - (a[1] + b[1]) / 2)} ${f(b[0])},${f(b[1])}"/>`;
+    h += well(o, 16, 9, 1.6).replace('class="wl"', 'class="mq"') + well(o, 24, -10, 2.2); }
   return `<g class="city c-mk">${h}</g>`;
+}
+
+
+// مخطط المسجد النبوي والحجرات ودور الصحابة حوله (رسم تقريبي)
+// المسجد مربع نحو مئة ذراع، القبلة جنوباً، والحجرات في الجهة الشرقية
+function madinaPlan(o) {
+  let h = R(o, "msj", 0, 0, 50, 50);
+  h += R(o, "msj-r", 0, -19, 50, 12);                          // الظُّلّة جهة القبلة
+  for (let x = -21; x <= 21; x += 6) for (const y of [-23, -17]) h += well(o, x, y, .55).replace('class="wl"', 'class="pl1"');   // سواري جذوع النخل
+  h += R(o, "msj-r", 0, 22, 18, 5);                            // الصُّفّة
+  h += R(o, "door", 25, -6, 1.6, 3) + R(o, "door", -25, -6, 1.6, 3) + R(o, "door", 0, 25, 3, 1.6);   // باب عثمان (جبريل)، باب الرحمة، باب الشمال
+  // الحجرات: حفصة، عائشة (فيها القبور الثلاثة)، فاطمة، سودة، ثم بقية الحجرات شمالاً
+  const room = (x, y, cls = "hjr") => R(o, cls, x, y, 6, 4.4) + R(o, "hjr-y", x + 5.2, y, 4, 4.4);
+  h += room(28, -21) + room(28, -15.5, "hjr hjr-a") + room(28, -8) + room(37.5, -15.5);
+  for (let y = 0; y <= 20; y += 6.5) h += room(28, y);
+  h += R(o, "qbr", 26.6, -16.6, 2.4, .7) + R(o, "qbr", 26.9, -15.6, 2.4, .7) + R(o, "qbr", 27.2, -14.6, 2.4, .7);
+  // مصلّى الجنائز
+  h += R(o, "sq", 60, -2, 16, 24);
+  // دور الصحابة حول المسجد
+  [[0, -44, 14, 10], [-34, -46, 12, 9], [-52, -40, 11, 9], [-68, -44, 12, 10], [-84, -40, 12, 10], [-46, 0, 10, 8], [-66, 8, 12, 9], [-66, 22, 12, 9], [-92, -4, 14, 11], [-96, 16, 14, 11],
+   [72, -24, 20, 16], [88, -46, 14, 12], [64, -62, 12, 10], [100, -70, 14, 11], [84, 18, 12, 9], [100, 34, 12, 9], [118, 10, 14, 10], [70, 44, 12, 9],
+   [22, 44, 13, 9], [56, 56, 14, 11], [4, 54, 16, 11], [-22, 56, 13, 10], [-42, 56, 13, 10], [-70, 48, 13, 10], [-96, 48, 13, 10], [-136, 62, 14, 11], [40, 86, 14, 11]
+  ].forEach(([x, y, w, d]) => h += R(o, "dar2", x, y, w, d));
+  h += well(o, 18, 86, 3);                                     // بئر حاء
+  return `<g class="mplan">${h}</g>`;
 }
 
 function madina() {
@@ -131,10 +222,26 @@ function madina() {
   h += mountain(o, -2200, -8200, 1500, 500, .2);
   // الخندق: من طرف الحرة الغربية إلى الشرقية شمال المدينة
   h += `<path class="kh" d="${line(o, [[-2900, 1500], [-2100, 2000], [-1200, 2050], [-300, 2350], [700, 2250], [1600, 1900]])}"/>`;
-  h += houses(o, [[-500, -600], [0, 0], [400, 500]], 600, 300, [[0, 0, 60]]);
+  const mdSt = [
+    [[30, 0], [300, -20], [700, 60]], [[-30, 0], [-300, 30], [-700, 80]], [[0, 30], [20, 300], [-60, 700]], [[0, -30], [30, -300], [120, -700]],
+    [[30, 30], [260, 260], [500, 380]], [[-30, 30], [-260, 240], [-480, 420]], [[30, -30], [250, -250], [380, -560]], [[-30, -30], [-240, -260], [-420, -520]],
+    [[-300, 30], [-330, 300]], [[300, -20], [330, -300]], [[20, 300], [300, 330]], [[30, -300], [-280, -330]]
+  ];
+  const salM = [-1180, 810, 600, 300];
+  h += town(o, {
+    streets: mdSt, step: 22, x0: -760, x1: 760, y0: -760, y1: 760, court: .22,
+    inside: (x, y) => {
+      if (Math.abs(x) < 70 && Math.abs(y) < 70) return 0;
+      if (((x - salM[0]) / salM[2]) ** 2 + ((y - salM[1]) / salM[3]) ** 2 < 1) return 0;
+      const r = Math.hypot(x * .9, y), a = Math.atan2(y, x), edge = 560 + 120 * Math.sin(a * 3 + 1) + 60 * Math.cos(a * 5);
+      return r < edge ? Math.min(1, .5 + (1 - r / edge) * .8) : 0;
+    }
+  });
+  // نخيل يحيط بالعمران كما في مجسّم المدينة
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, rr = 720 + rnd() * 160; h += palms(o, Math.cos(a) * rr, Math.sin(a) * rr * 1.05, 190, 9); }
+  h += well(o, 15, 85, 3.5) + well(o, -260, 420) + well(o, 380, -200) + well(o, -420, -300);
+  h += madinaPlan(o);
   h += houses(o, [[200, -3300], [500, -2800]], 350, 60) + houses(o, [[2000, -3200], [2600, -2600]], 400, 60);
-  const [mx, my] = o(0, 0), w = 35 * U, d = 30 * U;
-  h += `<rect class="msj" x="${f(mx - w / 2)}" y="${f(my - d / 2)}" width="${f(w)}" height="${f(d)}"/><rect class="msj2" x="${f(mx - w / 2 + w * .15)}" y="${f(my - d / 2 + d * .15)}" width="${f(w * .7)}" height="${f(d * .55)}"/>`;
   return `<g class="city c-md">${h}</g>`;
 }
 

@@ -8,7 +8,7 @@ if (!DEMO) {
 }
 
 import * as T from "./tree.js?v=14";
-import * as M from "./map.js?v=4";
+import * as M from "./map.js?v=5";
 import { maybeShow as onboarding } from "./onboarding.js?v=3";
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
