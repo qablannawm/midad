@@ -4,7 +4,7 @@ import { PLACES, REGIONS, ROUTES } from "./map-data.js?v=5";
 const GEO = { L0: 24, A1: 40, S: 40, C: 0.92050, W: 1326, H: 1320 };   // نسخة من map-geo.js
 let LAND = "", COAST = "", cityLayer = () => "", CITY_DEFS = "", loading = null;
 export const ready = () => !!LAND;
-export const load = () => loading || (loading = Promise.all([import("./map-geo.js?v=2"), import("./map-city.js?v=4")]).then(([g, c]) => { LAND = g.LAND; COAST = g.COAST; cityLayer = c.cityLayer; CITY_DEFS = c.CITY_DEFS; }).catch(e => { loading = null; throw e; }));
+export const load = () => loading || (loading = Promise.all([import("./map-geo.js?v=2"), import("./map-city.js?v=5")]).then(([g, c]) => { LAND = g.LAND; COAST = g.COAST; cityLayer = c.cityLayer; CITY_DEFS = c.CITY_DEFS; }).catch(e => { loading = null; throw e; }));
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const norm = t => String(t || "").replace(/[ً-ْٰـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").trim();
