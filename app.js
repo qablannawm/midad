@@ -8,7 +8,7 @@ if (!DEMO) {
 }
 
 import * as T from "./tree.js?v=14";
-import * as M from "./map.js?v=5";
+import * as M from "./map.js?v=6";
 import { maybeShow as onboarding } from "./onboarding.js?v=3";
 const $ = id => document.getElementById(id);
 const AR = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
@@ -489,7 +489,7 @@ function renderMap(focus, box = $("app"), emb = false) {
     <div class="tmrow"><div class="cats tcl">${M.routeList().map(r => `<button class="chip2" type="button" data-mr="${r.id}" style="--cc:#C9A65E"><i></i>${esc(r.n)}</button>`).join("")}</div>${emb ? fullBtn("#map") : ""}</div>
     <div class="tcv" id="mcv"></div>
     <div class="tzm"><button class="ib" type="button" data-mz="1.5" aria-label="تكبير">+</button><button class="ib" type="button" data-mz="0.67" aria-label="تصغير">−</button><button class="ib" type="button" id="mmk" aria-label="مكة">⌂</button><button class="ib" type="button" id="mfit" aria-label="الخريطة كاملة">⤢</button></div>
-    <div class="tsrc"><span style="color:#E8C46A">●</span> مدينة · <span style="color:#D9826A">◆</span> غزوة · <span style="color:#B8AC96">●</span> موضع · المواقع تقريبية</div></div>`;
+    <div class="tsrc"><span style="color:#E8C46A">●</span> مدينة · <span style="color:#D9826A">◆</span> غزوة · <span style="color:#B8AC96">●</span> موضع · <span style="color:#D9B877">⌂</span> دار · المواقع تقريبية</div></div>`;
   MAP = M.mount($("mcv"), { onSelect: showPlace });
   if (focus && (M.PL[focus] || M.RT[focus])) { MAP.select(focus, { now: true }); showPlace(focus); }
 }

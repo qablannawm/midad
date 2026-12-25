@@ -1,7 +1,7 @@
 // خريطة السيرة: رسم الجزيرة العربية، والتكبير، والأماكن والطرق
 import { GEO, LAND, COAST } from "./map-geo.js?v=2";
-import { PLACES, REGIONS, ROUTES } from "./map-data.js?v=3";
-import { cityLayer, CITY_DEFS } from "./map-city.js?v=2";
+import { PLACES, REGIONS, ROUTES } from "./map-data.js?v=4";
+import { cityLayer, CITY_DEFS } from "./map-city.js?v=3";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const norm = t => String(t || "").replace(/[ً-ْٰـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").trim();
@@ -9,6 +9,9 @@ const proj = (la, lo) => [(lo - GEO.L0) * GEO.S * GEO.C, (GEO.A1 - la) * GEO.S];
 
 export const KIND = { city: ["مدينة", "#E8C46A"], battle: ["غزوة", "#D9826A"], site: ["موضع", "#B8AC96"], kaaba: ["معلم", "#E8C46A"], mark: ["معلم", "#E8C46A"], mount: ["جبل", "#B08B5E"], area: ["منطقة", "#9C8F7A"], house: ["دار", "#D9B877"] };
 const TIER = [0, 2.2, 7, 45, 700, 5200];   // مستويات التكبير (مضاعفات تكبير البداية)
+const HOUSES = 1000;                       // تظهر بيوت البلدة الكثيفة من هذا التكبير فأقرب
+const LX = { kaaba: 0, mark: 0, area: 0, city: 10, house: 9, site: 8 };   // بعد الاسم عن العلامة
+const TOP = { kaaba: 18, mark: 13 };        // أسماء المعالم الكبرى فوق علامتها في الوسط
 export const PL = {}, RT = {};
 for (const [id, n, la, lo, o] of PLACES) { const [x, y] = proj(la, lo); PL[id] = { id, n, x, y, raw: [la, lo], ...o }; }
 for (const [id, n, pts, o] of ROUTES) RT[id] = { id, n, pts: pts.map(p => proj(p[0], p[1])), raw: pts, ...o };
@@ -82,61 +85,114 @@ export function mount(el, { onSelect } = {}) {
   h += `</g><g class="pl">`;
   let lab = "";
   for (const p of Object.values(PL)) {
-    const c = KIND[p.k][1];
-    const mk = p.k === "kaaba" ? `<rect class="kb" x="-11" y="-11" width="22" height="22" rx="1.5"/><path class="kbb" d="M-11,-5H11"/><rect class="kbd" x="-3" y="2" width="6" height="9"/>`
-      : p.k === "mark" ? `<rect x="-6" y="-6" width="12" height="12" rx="2" fill="${c}"/>`
-      : p.k === "battle" ? `<rect x="-5" y="-5" width="10" height="10" transform="rotate(45)" fill="${c}"/>`
-      : p.k === "mount" ? `<path d="M-6,4L0,-6L6,4Z" fill="${c}"/>`
-      : p.k === "area" ? `` : p.k === "house" ? `<rect x="-4" y="-4" width="8" height="8" rx="1.5" fill="${c}"/>` : `<circle r="${p.k === "city" ? 5.5 : 4}" fill="${c}"/>`;
-    h += `<g class="pm z${p.z} k-${p.k}" data-id="${p.id}" data-x="${p.x}" data-y="${p.y}"><circle class="hit" r="16"/><circle class="ring" r="11"/>${mk}</g>`;
-    lab += `<g class="plb z${p.z} k-${p.k}" data-lid="${p.id}" data-x="${p.x}" data-y="${p.y}"><text x="${p.k === "kaaba" ? 16 : p.k === "area" ? 0 : 11}" dy="5">${esc(p.n)}</text></g>`;
+    const mk = p.k === "kaaba" ? `<rect class="mkb" x="-11" y="-11" width="22" height="22" rx="1.5"/><path class="mkbb" d="M-11,-5H11"/><rect class="mkbd" x="-3" y="2" width="6" height="9"/>`
+      : p.k === "mark" ? `<rect class="mk" x="-6" y="-6" width="12" height="12" rx="2.5"/>`
+      : p.k === "battle" ? `<rect class="mk" x="-4.6" y="-4.6" width="9.2" height="9.2" transform="rotate(45)"/>`
+      : p.k === "mount" ? `<path class="mk" d="M-6,4L0,-6L6,4Z"/>`
+      : p.k === "area" ? `` : p.k === "house" ? `<path class="mk" d="M-4.5,4.5V-1L0,-5L4.5,-1V4.5Z"/>` : `<circle class="mk" r="${p.k === "city" ? 5.5 : 3.8}"/>`;
+    h += `<g class="pm z${p.z} k-${p.k}" data-id="${p.id}" data-x="${p.x}" data-y="${p.y}" data-z="${p.z}"><circle class="hit" r="${p.k === "area" ? 20 : 17}"/><circle class="ring" r="11"/>${mk}</g>`;
+    lab += `<g class="plb z${p.z} k-${p.k}" data-lid="${p.id}" data-x="${p.x}" data-y="${p.y}" data-z="${p.z}"><text x="${LX[p.k] ?? 10}" dy="${TOP[p.k] ? -TOP[p.k] : 5}">${esc(p.n)}</text></g>`;
   }
   h += `</g><g class="plt">${lab}`;
   el.innerHTML = h + `</g></g></svg>`;
   const svg = el.firstChild, vp = svg.querySelector(".vp");
-  const marks = [...svg.querySelectorAll("[data-x]")].map(g => [g, +g.dataset.x, +g.dataset.y]);
-  const pms = Object.values(PL).map(p => [svg.querySelector(`[data-lid="${p.id}"]`), p, p.n.length * (p.k === "city" ? 9.5 : 8.5) + 6]);
-  // إخفاء الأسماء المتداخلة: الأهم أولاً (ترتيب القائمة)
+  // كل علامة: [العنصر، x، y، مستوى الظهور]؛ أسماء الأقاليم مستواها 0
+  const marks = [...svg.querySelectorAll("[data-x]")].map(g => [g, +g.dataset.x, +g.dataset.y, +(g.dataset.z || 0)]);
+  // ترتيب أولوية الأسماء: المحدد، ثم النوع، ثم ما له حلقات، ثم الأقل مستوى
+  const RANK = { kaaba: 0, city: 1, mark: 1, battle: 2, site: 3, mount: 4, house: 5, area: 6 };
+  const cv = document.createElement("canvas").getContext("2d");
+  const FS = { city: 18, kaaba: 18, mark: 18, battle: 16, site: 15, mount: 14, area: 14, house: 14 };
+  const wcache = {};
+  const textW = p => {
+    if (wcache[p.id]) return wcache[p.id];
+    cv.font = `700 ${FS[p.k] || 15}px "Markazi Text", serif`;
+    const w = cv.measureText(p.n).width + 6;
+    return wcache[p.id] = w;
+  };
+  document.fonts?.addEventListener?.("loadingdone", () => { for (const i in wcache) delete wcache[i]; declutter(); });
+  const pms = Object.values(PL).map(p => ({ p, g: svg.querySelector(`[data-lid="${p.id}"]`), m: svg.querySelector(`[data-id="${p.id}"]`), lf: false, r: RANK[p.k] * 10 + (p.e ? 0 : 3) + p.z * .1 }))
+    .sort((a, b) => a.r - b.r);
+  const regs = [...svg.querySelectorAll(".rg .lb")].map(g => ({ g, x: +g.dataset.x, y: +g.dataset.y, w: g.textContent.length * 8 + 10, t: [...g.classList].find(c => /^t\d/.test(c)) }));
+  const minor = { house: 1, site: 1, area: 1 };
+  const hit = (b, kept) => kept.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+  // إخفاء الأسماء المتداخلة: الأهم أولاً، مع تجربة الجهة الأخرى للعلامة قبل الإخفاء
+  // العملية لا تتأثر بالسحب (الإزاحة)، فلا تُعاد إلا عند تغيّر التكبير
   const declutter = () => {
-    const kept = [], tier = TIER.filter(t => k >= KB * t).length - 1;
-    for (const [g, p, w] of pms) {
-      if (p.z > tier || (tier >= 3 && p.k === "city" && (p.id === "makka" || p.id === "madina"))) { g.classList.add("nl"); continue; }
-      const sx = p.x * k + tx, sy = p.y * k + ty, b = [sx - 7, sy - 9, sx + 13 + w, sy + 9];
-      const show = (p.id === sel || !kept.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]));
-      g.classList.toggle("nl", !show); if (show) kept.push(b);
+    // أزرار التكبير فوق الخريطة: لا نضع تحتها أسماء (تُحسب مرة واحدة، وعند تغيّر حجم النافذة)
+    if (!obs) { const sr = svg.getBoundingClientRect(); VW = sr.width || VW; obs = [...el.parentElement.querySelectorAll(".tzm")].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - sr.left - 4, r.top - sr.top - 4, r.right - sr.left + 4, r.bottom - sr.top + 4]); }
+    const kept = [...obs];
+    const tier = tierOf(k), list = sel ? [...pms].sort((a, b) => (b.p.id === sel) - (a.p.id === sel)) : pms;
+    for (const L of list) {
+      const { p, g, m } = L;
+      if (p.z > tier || (tier >= 3 && (p.id === "makka" || p.id === "madina"))) { g.classList.add("nl"); continue; }
+      const sx = p.x * k + tx, sy = p.y * k + ty;
+      if ((sx < -2 || sx > VW + 2) && p.id !== sel) { g.classList.add("nl"); continue; }   // علامته خارج الشاشة
+      const w = textW(p), lx = LX[p.k] ?? 10, mb = p.k === "area" ? null : p.k === "kaaba" ? [sx - 12, sy - 12, sx + 12, sy + 12] : [sx - 6, sy - 6, sx + 6, sy + 6];
+      let b, lf = false;
+      if (p.k === "area") b = [sx - w / 2, sy - 10, sx + w / 2, sy + 9];
+      else if (TOP[p.k]) b = [sx - w / 2, sy - TOP[p.k] - 17, sx + w / 2, sy - TOP[p.k] + 4];
+      else {
+        b = [sx + lx - 2, sy - 10, sx + lx + w, sy + 9];
+        const b2 = [sx - lx - w, sy - 10, sx - lx + 2, sy + 9];
+        // الجهة الأخرى إن كان الاسم يتداخل أو يخرج من الشاشة
+        if (p.id !== sel || b[2] > VW) if ((b[2] > VW && b2[0] > 0) || (p.id !== sel && b2[0] > 0 && (hit(b, kept) || (mb && hit(mb, kept))) && !hit(b2, kept))) { b = b2; lf = true; }
+      }
+      const show = p.id === sel || (!hit(b, kept) && !(mb && minor[p.k] && hit(mb, kept)));
+      g.classList.toggle("nl", !show);
+      if (lf !== L.lf) { L.lf = lf; g.classList.toggle("lf", lf); g.firstChild.setAttribute("x", lf ? -lx : lx); }
+      m.classList.toggle("nm", !show && !!minor[p.k] && p.id !== sel);
+      if (show) { kept.push(b); if (mb) kept.push(mb); } else if (mb && !minor[p.k]) kept.push(mb);
+    }
+    if (tier < 3) for (const R of regs) {
+      if (R.t === "t1" && tier < 1) continue;
+      const sx = R.x * k + tx, sy = R.y * k + ty, b = [sx - R.w / 2 - 4, sy - 19, sx + R.w / 2 + 4, sy + 8];
+      const show = !hit(b, kept); R.g.style.display = show ? "" : "none"; if (show) kept.push(b);
     }
   };
   const r0 = svg.getBoundingClientRect();
   // تكبير البداية: الجزيرة العربية كاملة
   const [ax, ay] = proj(32, 34), [bx, by] = proj(12, 56);
-  const KB = Math.min(r0.width / (bx - ax), r0.height / (by - ay));
-  let k = KB, tx = 0, ty = 0, raf = 0, sel = null;
+  const KB = Math.min(r0.width / (bx - ax), r0.height / (by - ay)) || 1;
+  const tierOf = v => TIER.filter(t => v >= KB * t).length - 1;
+  let obs = null, VW = r0.width, k = KB, tx = 0, ty = 0, raf = 0, sel = null, lastK = 0, lastDK = 0, lastTier = -1, pend = 0, idle = 0;
   const clampK = v => Math.max(KB * .6, Math.min(KB * 26000, v));
-  const apply = () => {
-    vp.setAttribute("transform", `translate(${tx},${ty}) scale(${k})`);
-    const s = 1 / k;
-    for (const [g, x, y] of marks) g.setAttribute("transform", `translate(${x},${y}) scale(${s})`);
-    TIER.forEach((t, i) => i && svg.classList.toggle(`z${i}on`, k >= KB * t)); svg.classList.toggle("far", k >= KB * 5);
-    declutter();
+  // الرسم: يُجمع في إطار واحد لكل تحديث شاشة
+  const draw = (final) => {
+    pend = 0;
+    vp.setAttribute("transform", `translate(${tx.toFixed(2)},${ty.toFixed(2)}) scale(${k})`);
+    const tier = tierOf(k);
+    if (k !== lastK) {
+      // العلامات تبقى بحجم ثابت: لا يلزم تحديثها إلا إذا تغيّر التكبير، ولا تُحدَّث المخفية منها
+      const s = 1 / k, all = tier !== lastTier;
+      for (const [g, x, y, z] of marks) if (all || z <= tier) g.setAttribute("transform", `translate(${x},${y}) scale(${s})`);
+      if (tier !== lastTier) TIER.forEach((t, i) => i && svg.classList.toggle(`z${i}on`, i <= tier));
+      svg.classList.toggle("far", k >= KB * 5); svg.classList.toggle("zh", k >= KB * HOUSES);
+      lastK = k;
+    }
+    if (final || tier !== lastTier || Math.abs(Math.log(k / lastDK)) > .12) { lastDK = k; declutter(); }
+    lastTier = tier;
+    // بعد توقف الحركة: ترتيب نهائي للأسماء
+    clearTimeout(idle); if (!final) idle = setTimeout(() => { lastDK = k; declutter(); }, 140);
   };
+  const apply = () => { if (!pend) pend = requestAnimationFrame(() => draw()); };
   const zoomAt = (f, cx, cy) => { const nk = clampK(k * f); tx = cx - (cx - tx) * nk / k; ty = cy - (cy - ty) * nk / k; k = nk; apply(); };
   const anim = (k2, tx2, ty2) => {
     cancelAnimationFrame(raf); const k1 = k, x1 = tx, y1 = ty, t0 = performance.now();
-    const step = t => { const p = Math.min(1, (t - t0) / 480), e = 1 - Math.pow(1 - p, 3); k = k1 + (k2 - k1) * e; tx = x1 + (tx2 - x1) * e; ty = y1 + (ty2 - y1) * e; apply(); if (p < 1) raf = requestAnimationFrame(step); };
+    const step = t => { const p = Math.min(1, (t - t0) / 480), e = 1 - Math.pow(1 - p, 3); k = k1 + (k2 - k1) * e; tx = x1 + (tx2 - x1) * e; ty = y1 + (ty2 - y1) * e; cancelAnimationFrame(pend); draw(p >= 1); if (p < 1) raf = requestAnimationFrame(step); };
     raf = requestAnimationFrame(step);
   };
   const fitBox = (x0, y0, x1, y1, yFrac = .5, now) => {
     const r = svg.getBoundingClientRect(), pad = 60;
-    const k2 = clampK(Math.min((r.width - pad) / Math.max(x1 - x0, 1), (r.height * .62) / Math.max(y1 - y0, 1)));
+    const k2 = clampK(Math.min((r.width - pad) / Math.max(x1 - x0, 1e-4), (r.height * .62) / Math.max(y1 - y0, 1e-4)));
     const t2 = [r.width / 2 - (x0 + x1) / 2 * k2, r.height * yFrac - (y0 + y1) / 2 * k2];
-    if (now) { k = k2; [tx, ty] = t2; apply(); } else anim(k2, ...t2);
+    if (now) { k = k2; [tx, ty] = t2; draw(true); } else anim(k2, ...t2);
   };
   const fit = now => fitBox(ax, ay, bx, by, .5, now);
   const focus = (id, kk, yFrac = .4, now) => {
     const p = PL[id]; if (!p) return; const r = svg.getBoundingClientRect();
     const k2 = clampK(kk || Math.max(k, KB * (id === "kaaba" ? 1500 : id === "masjid" ? 15000 : [1.4, 3, 9, 300, 1400, 15000][p.z])));
     const t2 = [r.width / 2 - p.x * k2, r.height * yFrac - p.y * k2];
-    if (now) { k = k2; [tx, ty] = t2; apply(); } else anim(k2, ...t2);
+    if (now) { k = k2; [tx, ty] = t2; draw(true); } else anim(k2, ...t2);
   };
   const select = (id, o = {}) => {
     sel = id;
@@ -186,11 +242,12 @@ export function mount(el, { onSelect } = {}) {
   svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
   svg.addEventListener("wheel", e => { e.preventDefault(); const r = svg.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * .0018), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 
+  addEventListener("resize", () => { obs = null; });
   fit(true);
   return {
     enter: id => {
       select(null, { silent: true });
-      const c = PL[id === "makka" ? "kaaba" : "masjid"], dlat = id === "makka" ? .013 : .012, dlon = id === "makka" ? .012 : .012;
+      const c = PL[id === "makka" ? "kaaba" : "masjid"], dlat = id === "makka" ? .013 : .0085, dlon = id === "makka" ? .012 : .0085;
       const [x0, y0] = proj(c.raw[0] + dlat, c.raw[1] - dlon), [x1, y1] = proj(c.raw[0] - dlat, c.raw[1] + dlon);
       fitBox(x0, y0, x1, y1, .45);
     },

@@ -179,39 +179,67 @@ body.treepage main{max-width:none;padding:0}body.treepage .ft{display:none}
 .tfull{display:flex;width:100%;justify-content:center;background:var(--gold)!important;border-color:var(--gold)!important;color:#14120F!important;font-weight:700;margin-top:12px;font-size:17px;padding:11px}
 
 /* ===== خريطة السيرة ===== */
-.mv{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+/* ===== الخريطة ===== */
+.mv{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;background:#101417;contain:strict}
 .mv .sea{fill:#101417}.mv .land{fill:#221E19}.mv .coast{fill:none;stroke:#C9A65E;stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-.mv .area{fill:#2B261F;stroke:#C9A65E;stroke-opacity:.35;stroke-dasharray:4 4;vector-effect:non-scaling-stroke;display:none}.mv.z3on .area.zc,.mv.z4on .area.zh{display:block}.mv.z4on .area.zc{display:none}.mv.z4on .area.zh{fill:#332C23}
-.mv.z3on .rt path:not(.on){display:none}
-.mv .lb text{font:600 15px "Markazi Text",serif;fill:#8C7F69;text-anchor:middle;opacity:.8;font-size:17px}
-.mv .lb.t2 text{fill:#5E7C93;font-style:italic}.mv .lb.t1{display:none}.mv.z1on .lb.t1{display:block}.mv.far .lb{opacity:.35}
-.mv .rt path{fill:none;stroke:#C9A65E;stroke-width:1.6;stroke-dasharray:5 5;opacity:.28;vector-effect:non-scaling-stroke;transition:opacity .25s}
+.mv .area{display:none}
+/* أسماء الأقاليم والبحار */
+.mv .lb text{font:600 17px "Markazi Text",serif;fill:#8C7F69;text-anchor:middle;opacity:.75;letter-spacing:.5px}
+.mv .lb.t2 text{fill:#5E7C93;font-style:italic}.mv .lb.t1{display:none}.mv.z1on .lb.t1{display:block}.mv.far .lb{opacity:.35}.mv.z3on .lb{display:none}
+/* الطرق */
+.mv .rt path{fill:none;stroke:#C9A65E;stroke-width:1.6;stroke-dasharray:5 5;opacity:.28;vector-effect:non-scaling-stroke}
 .mv .rt path.night{stroke:#9DB4E0;stroke-dasharray:1 5;stroke-linecap:round;stroke-width:2.4}
-.mv.dimr .rt path:not(.on){opacity:.08}.mv .rt path.on{opacity:1;stroke-width:3}
+.mv.dimr .rt path:not(.on){opacity:.08}.mv .rt path.on{opacity:1;stroke-width:3}.mv.z3on .rt path:not(.on){display:none}
+/* العلامات: حجم ثابت على الشاشة */
 .mv .pm{cursor:pointer}.mv .pm .hit{fill:transparent}.mv .pm .ring{fill:none;stroke:#F6E7BD;stroke-width:2;opacity:0}
-.mv .pm circle:not(.hit):not(.ring),.mv .pm rect{stroke:#14120F;stroke-width:1.5}
-.mv .plb{pointer-events:none}.mv .plb text{font:700 15px "Markazi Text",serif;fill:#F1EADB;text-anchor:end;paint-order:stroke;stroke:#14120F;stroke-width:4px;stroke-linejoin:round}
-.mv .plb.k-city text{font-size:17px}
-.mv .plb.z1,.mv .pm.z1,.mv .pm.z2,.mv .plb.z2,.mv .pm.z3,.mv .plb.z3,.mv .pm.z4,.mv .plb.z4{display:none}.mv.z1on .plb.z1,.mv.z1on .pm.z1,.mv.z3on .pm.z3,.mv.z3on .plb.z3,.mv.z4on .pm.z4,.mv.z4on .plb.z4{display:block}
-.mv.z3on [data-id="makka"],.mv.z3on [data-id="madina"]{display:none}.mv.z3on .lb{display:none}
-.mv .kb{fill:#0B0A09;stroke:#E8C46A;stroke-width:1.6}.mv .kbb{stroke:#E8C46A;stroke-width:3}.mv .kbd{fill:#C9A65E}
-.pmini{height:220px;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:8px 0 10px}
-.pn.pl{border-bottom-style:dashed;border-bottom-color:#8FB3C9}.mv.z2on .pm.z2,.mv.z2on .plb.z2{display:block}
-.mv .plb.nl{display:none!important}
-.mv .area{display:none!important}
+.mv .pm .mk{stroke:#14120F;stroke-width:1.5}
+.mv .pm.k-site .mk{fill:#B8AC96}.mv .pm.k-house .mk{fill:#D9B877}.mv .pm.k-city .mk{fill:#E8C46A}.mv .pm.k-battle .mk{fill:#D9826A}.mv .pm.k-mount .mk{fill:#B08B5E}.mv .pm.k-mark .mk{fill:#E8C46A}
+.mv .mkb{fill:#0B0A09;stroke:#E8C46A;stroke-width:1.6}.mv .mkbb{stroke:#E8C46A;stroke-width:3}.mv .mkbd{fill:#C9A65E}
+.mv .pm.sel .ring,.mv .pm.on .ring{opacity:1}
+.mv .pm.nm{display:none!important}
+/* الأسماء: تدرّج حسب الأهمية */
+.mv .plb{pointer-events:none}
+.mv .plb text{font:700 15px "Markazi Text",serif;fill:#F1EADB;text-anchor:end;paint-order:stroke;stroke:#14120F;stroke-width:3.5px;stroke-linejoin:round}
+.mv .plb.lf text{text-anchor:start}.mv .plb.k-kaaba text,.mv .plb.k-mark text{text-anchor:middle}
+.mv .plb.k-city text,.mv .plb.k-kaaba text,.mv .plb.k-mark text{font-size:18px}
+.mv .plb.k-battle text{font-size:16px;fill:#F3D9CE}
+.mv .plb.k-site text{font-size:15px;font-weight:600}
+.mv .plb.k-mount text{font-size:14px;font-weight:600;fill:#E2C99A}
+.mv .plb.k-area text{font-size:14px;font-weight:500;font-style:italic;fill:#CDBF9F;text-anchor:middle;opacity:.9}
+.mv .plb.k-house text{font-size:14px;font-weight:600;fill:#F0DDB0}
+.mv .plb.sel text{fill:#E8C46A}.mv .plb.nl{display:none!important}
+.mv.dimr .pm:not(.on),.mv.dimr .plb:not(.on){opacity:.4}
+/* مستويات التكبير */
+.mv .pm.z1,.mv .plb.z1,.mv .pm.z2,.mv .plb.z2,.mv .pm.z3,.mv .plb.z3,.mv .pm.z4,.mv .plb.z4,.mv .pm.z5,.mv .plb.z5{display:none}
+.mv.z1on .pm.z1,.mv.z1on .plb.z1,.mv.z2on .pm.z2,.mv.z2on .plb.z2,.mv.z3on .pm.z3,.mv.z3on .plb.z3,.mv.z4on .pm.z4,.mv.z4on .plb.z4,.mv.z5on .pm.z5,.mv.z5on .plb.z5{display:block}
+.mv.z3on [data-id="makka"],.mv.z3on [data-id="madina"],.mv.z3on [data-lid="makka"],.mv.z3on [data-lid="madina"]{display:none}
+/* عند رؤية المسجد مرسوماً يكفي اسمه */
+.mv.z5on .pm[data-id="masjid"] .mk{opacity:0}
+/* طبقة المدينتين المرسومة */
 .mv .city{display:none}.mv.z3on .city{display:block}
-.mv .wd{fill:#352D23;stroke:#6E5C40;stroke-width:1;stroke-dasharray:1 3;vector-effect:non-scaling-stroke}.mv .wd2{fill:none;stroke:#5E7C93;stroke-width:1.4;stroke-dasharray:3 4;vector-effect:non-scaling-stroke;opacity:.6}
-.mv .mt{fill:#2F2820;stroke:#A88B5E;stroke-width:1.3;vector-effect:non-scaling-stroke}.mv .mtc{fill:none;stroke:#8C744F;stroke-width:.9;vector-effect:non-scaling-stroke;opacity:.85}.mv .mth{fill:none;stroke:#7A6444;stroke-width:.8;vector-effect:non-scaling-stroke;opacity:.8}
-.mv .rd{fill:none;stroke:#B39A6C;stroke-width:1.4;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;opacity:.75}
-.mv .hr{fill:url(#lava);stroke:#000;stroke-opacity:.3;stroke-width:1;vector-effect:non-scaling-stroke}
-.mv .hs rect{fill:#6F5D44;stroke:#C2A877;stroke-width:.5;vector-effect:non-scaling-stroke}
+.mv .wd{fill:#352D23;stroke:#6E5C40;stroke-width:1;stroke-opacity:.6;vector-effect:non-scaling-stroke}.mv .wd2{fill:none;stroke:#5E7C93;stroke-width:1.4;stroke-dasharray:3 4;vector-effect:non-scaling-stroke;opacity:.6}
+.mv .mt{fill:#2F2820;stroke:#A88B5E;stroke-width:1.2;vector-effect:non-scaling-stroke}.mv .mtc{fill:none;stroke:#8C744F;stroke-width:.8;vector-effect:non-scaling-stroke;opacity:.6}.mv .mth{fill:none;stroke:#7A6444;stroke-width:.8;vector-effect:non-scaling-stroke;opacity:.7}
+.mv .rd{fill:none;stroke:#B39A6C;stroke-width:1.3;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;opacity:.6}
+.mv .hr{fill:#191513;stroke:#000;stroke-opacity:.35;stroke-width:1;vector-effect:non-scaling-stroke}
+.mv .hs{fill:#6A5940;opacity:.8}
+.mv .pa{fill:#5F7F46;opacity:.85}
+.mv .twa{fill:#4A3E2E;opacity:.55}
+.mv .tw,.mv .twc,.mv .mplan,.mv .dar,.mv .dar-c{display:none}.mv.zh .tw,.mv.zh .mplan,.mv.zh .dar,.mv.zh .dar-c{display:block}.mv.z5on .twc{display:block}
+.mv .tw path{fill:#5E4E39}.mv .twc path{fill:#2E271F}
 .mv .mtf{fill:#C9B27A;opacity:.22}.mv .mtf2{fill:#C9B27A;opacity:.32}
 .mv .kh{fill:none;stroke:#D9826A;stroke-width:2.5;stroke-dasharray:7 4;vector-effect:non-scaling-stroke}
-.mv .msj{fill:#C9B27A}.mv .msj2{fill:#3A3226}
-.mv .plb.k-area text{font-style:italic;fill:#CDBF9F;font-size:14px;text-anchor:middle}.mv .plb.k-mount text{fill:#E2C99A}
+.mv .dar{fill:#8A6E43;stroke:#E8C46A;stroke-width:1.1;vector-effect:non-scaling-stroke}.mv .dar-c{fill:#3A3125}
+.mv .dar2{fill:#6F5C40;stroke:#E8C46A;stroke-width:.9;vector-effect:non-scaling-stroke}
+.mv .wl{fill:#4C6B7E;stroke:#C2A877;stroke-width:.6;vector-effect:non-scaling-stroke}
+.mv .kb{fill:#111;stroke:#E8C46A;stroke-width:1;vector-effect:non-scaling-stroke}.mv .hj{fill:none;stroke:#E8C46A;stroke-width:1.2;vector-effect:non-scaling-stroke}.mv .mq{fill:#E8C46A;stroke:none}
+.mv .msj{fill:#4E6B4A;stroke:#E8C46A;stroke-width:1.2;vector-effect:non-scaling-stroke}.mv .msj-r{fill:#7E9A6E;opacity:.55}.mv .pl1{fill:#3B2A1E;stroke:none}
+.mv .door{fill:#E8C46A}.mv .hjr{fill:#3E4E86;stroke:#C9D3F0;stroke-width:.6;vector-effect:non-scaling-stroke}.mv .hjr-a{fill:#4A5C9E}.mv .hjr-y{fill:#2C3760;stroke:#C9D3F0;stroke-width:.4;vector-effect:non-scaling-stroke}
+/* الخطوط المتقطعة تُحسب على طول المسار كله بوحدات الشاشة، فتثقل جداً عند التكبير الكبير */
+.mv.z4on .rt path.on,.mv.z5on .rd,.mv.z5on .kh,.mv.z5on .wd2{stroke-dasharray:none}
+.mv .qbr{fill:#5E8C5A}.mv .sq{fill:none;stroke:#C2A877;stroke-width:.8;stroke-dasharray:3 2;vector-effect:non-scaling-stroke}
+.pmini{height:220px;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:8px 0 10px}
+.pn.pl{border-bottom-style:dashed;border-bottom-color:#8FB3C9}
 
-.mv .pm.sel .ring,.mv .pm.on .ring{opacity:1}.mv .plb.sel text{fill:#E8C46A}
-.mv.dimr .pm:not(.on),.mv.dimr .plb:not(.on){opacity:.4}
 
 /* اسحب للتحديث */
 html,body{overscroll-behavior-y:contain}
@@ -229,18 +257,6 @@ html,body{overscroll-behavior-y:contain}
 .jbox h3{font:700 24px/1.4 "Markazi Text",serif;color:var(--gold);margin:6px 0}.jbox p{margin:4px 0 14px;color:var(--soft);font-size:18px}.jbox .btn{display:block;width:100%;margin:8px 0;font-size:18px;padding:11px}.jbox .cont{text-align:start}
 .jcel{font-size:44px}.jlk .ic{width:34px;height:34px;color:var(--gold)}
 @keyframes jup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
-.mv .tw-h{fill:#5E4E39;stroke:#C2A877;stroke-width:.45;vector-effect:non-scaling-stroke}
-.mv .tw-r{fill:none;stroke:#8E7754;stroke-width:.4;vector-effect:non-scaling-stroke}
-.mv .tw-c{fill:#2E271F;stroke:#C2A877;stroke-width:.35;vector-effect:non-scaling-stroke}
-.mv .dar{fill:#8A6E43;stroke:#E8C46A;stroke-width:1.2;vector-effect:non-scaling-stroke}.mv .dar-c{fill:#3A3125}
-.mv .dar2{fill:#6F5C40;stroke:#E8C46A;stroke-width:.9;vector-effect:non-scaling-stroke}
-.mv .wl{fill:#4C6B7E;stroke:#C2A877;stroke-width:.6;vector-effect:non-scaling-stroke}
-.mv .kb{fill:#111;stroke:#E8C46A;stroke-width:1;vector-effect:non-scaling-stroke}.mv .hj{fill:none;stroke:#E8C46A;stroke-width:1.2;vector-effect:non-scaling-stroke}.mv .mq{fill:#E8C46A;stroke:none}
-.mv .msj{fill:#4E6B4A;stroke:#E8C46A;stroke-width:1.2;vector-effect:non-scaling-stroke}.mv .msj-r{fill:#7E9A6E;opacity:.55}.mv .pl1{fill:#3B2A1E;stroke:none}
-.mv .door{fill:#E8C46A}.mv .hjr{fill:#3E4E86;stroke:#C9D3F0;stroke-width:.6;vector-effect:non-scaling-stroke}.mv .hjr-a{fill:#4A5C9E}.mv .hjr-y{fill:#2C3760;stroke:#C9D3F0;stroke-width:.4;vector-effect:non-scaling-stroke}
-.mv .qbr{fill:#5E8C5A}.mv .sq{fill:none;stroke:#C2A877;stroke-width:.8;stroke-dasharray:3 2;vector-effect:non-scaling-stroke}
-.mv .plb.z5,.mv .pm.z5{display:none}.mv.z5on .pm.z5,.mv.z5on .plb.z5{display:block}
-.mv .plb.k-house text{fill:#F0DDB0;font-size:14px}
 </style>
 </head>
 <body>
@@ -288,8 +304,8 @@ html,body{overscroll-behavior-y:contain}
 <main id="app"><p class="empty">جارٍ التحميل…</p></main>
 <footer class="ft"><a href="privacy.html">سياسة الخصوصية</a></footer>
 <div class="toast" id="toast"></div>
-<script src="config.js?v=31"></script>
-<script type="module" src="app.js?v=31"></script>
+<script src="config.js?v=32"></script>
+<script type="module" src="app.js?v=32"></script>
 <script>/* إذا علق التحميل بعد تحديث (تبديل عامل الخدمة)، أعد التحميل مرة واحدة */
 setTimeout(function(){var a=document.getElementById("app");if(a&&a.querySelector("p.empty")&&/التحميل/.test(a.textContent)&&!sessionStorage.getItem("midadRl")){sessionStorage.setItem("midadRl","1");location.reload();}},7000);</script>
 </body>
