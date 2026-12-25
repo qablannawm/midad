@@ -90,12 +90,17 @@ export function relation(id) {
   return `يلتقي مع النبي ﷺ في ${lca.n}، جدّه ${ordn(up)}`;
 }
 
-// ===== البحث =====
+// ===== البحث: الاسم المطابق أولاً، ثم ما يبدأ بالكلمة كاملة، ثم ما يبدأ بها، ثم ما يحويها =====
 export function search(q) {
   q = norm(q); if (!q) return [];
-  const hit = [];
-  for (const id in N) { const x = N[id]; const s = norm([x.n, x.alt, x.t, (x.a || []).join(" ")].join(" ")); const i = s.indexOf(q); if (i >= 0) hit.push([i === 0 ? 0 : 1, x.n.length, x]); }
-  return hit.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 10).map(h => h[2]);
+  const hit = [], wre = new RegExp(`(^| )${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( |$)`);
+  for (const id in N) {
+    const x = N[id], n = norm(x.n), s = norm([x.n, x.alt, x.t, (x.a || []).join(" ")].join(" "));
+    if (!s.includes(q)) continue;
+    const r = n === q || (x.a || []).some(a => norm(a) === q) ? 0 : n.startsWith(q + " ") ? 1 : wre.test(n) ? 2 : n.startsWith(q) ? 3 : wre.test(s) ? 4 : 5;
+    hit.push([r, x.d ? 0 : 1, x.n.length, x]);
+  }
+  return hit.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).slice(0, 10).map(h => h[3]);
 }
 
 export function searchTribes(q) {
@@ -197,7 +202,7 @@ export function mount(el, { onSelect, tribes } = {}) {
   h += `</g><g class="ex"></g><g class="nd">`;
   for (const x of all) {
     const col = (CLANS[x.c] || CLANS.quraysh)[1];
-    h += `<g class="n ${x.f ? "f" : ""} ${x === PROPHET ? "pr" : ""}" data-id="${x.id}" transform="translate(${x.x},${x.y})" style="--cc:${col}">
+    h += `<g class="n ${x.f ? "f" : ""} ${x === PROPHET ? "pr" : ""}" data-id="${x.id}" role="button" tabindex="0" aria-label="${esc(x.n + (x.t ? "، " + x.t : ""))}" transform="translate(${x.x},${x.y})" style="--cc:${col}">
       <rect x="${-x.w / 2}" y="${x.t ? -22 : -15}" width="${x.w}" height="${x.t ? 44 : 30}" rx="${x.f ? 15 : 8}"/>${x.t ? `<text dy="-1">${esc(x.n)}</text><text class="cap" dy="15">${esc(x.t)}</text>` : `<text dy="5">${esc(x.n)}</text>`}</g>`;
   }
   el.innerHTML = h + `</g></g></svg>`;
@@ -276,6 +281,7 @@ export function mount(el, { onSelect, tribes } = {}) {
     } else if (pts.size === 1) { const [p] = [...pts.values()]; start = { x: p[0], y: p[1], tx, ty, t: svg, moved: true }; }
   };
   svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+  svg.addEventListener("keydown", e => { const g = e.target.closest && e.target.closest("[data-id]"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); select(g.dataset.id, { y: .32 }); } });
   svg.addEventListener("wheel", e => { e.preventDefault(); const r = svg.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * .0016), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 
   apply();

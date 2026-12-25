@@ -1,6 +1,6 @@
 // عامل الخدمة: يحفظ ملفات التطبيق ليشتغل بدون إنترنت
 // غيّر رقم النسخة كل ما عدّلت index.html أو app.js حتى يحدّث المتابعون
-const V = "midad-v32";
+const V = "midad-v33";
 const SHELL = ["./", "index.html", "app.js", "tree.js", "tree-data.js", "map.js", "map-data.js", "map-geo.js", "map-city.js", "onboarding.js", "config.js", "manifest.json",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png"];
 
@@ -16,12 +16,20 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   // بيانات Supabase: الشبكة أولاً (التطبيق نفسه يحفظ نسخة)
   if (u.hostname.endsWith("supabase.co") && u.pathname.startsWith("/rest/")) return;
-  // ملفات التطبيق: الشبكة أولاً (حتى تصل التحديثات فوراً)، والحفظ للعمل بدون إنترنت
+  // ملفات التطبيق: الشبكة أولاً حتى تصل التحديثات، لكن إن تأخرت الشبكة أكثر من ثانيتين نعرض المحفوظ فوراً
+  // (ويكمل الطلب في الخلفية ليحدّث المحفوظ للمرة القادمة)
   if (u.origin === location.origin) {
-    e.respondWith(fetch(e.request, { cache: "no-store" }).then(r => {
+    const net = fetch(e.request, e.request.mode === "navigate" ? { cache: "no-store" } : {}).then(r => {
       if (r.ok) { const copy = r.clone(); caches.open(V).then(c => c.put(e.request, copy)); }
       return r;
-    }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+    });
+    const cached = () => caches.match(e.request, { ignoreSearch: true });
+    e.respondWith(new Promise(res => {
+      let done = false; const fin = r => { if (!done && r) { done = true; res(r); } };
+      const t = setTimeout(() => cached().then(fin), 2000);
+      net.then(r => { clearTimeout(t); fin(r); }).catch(() => { clearTimeout(t); cached().then(h => h ? fin(h) : fin(Response.error())); });
+    }));
+    e.waitUntil(net.catch(() => {}));
     return;
   }
   // الخطوط والمكتبات الخارجية: من الحفظ أولاً

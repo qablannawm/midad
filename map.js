@@ -1,7 +1,10 @@
 // خريطة السيرة: رسم الجزيرة العربية، والتكبير، والأماكن والطرق
-import { GEO, LAND, COAST } from "./map-geo.js?v=2";
-import { PLACES, REGIONS, ROUTES } from "./map-data.js?v=4";
-import { cityLayer, CITY_DEFS } from "./map-city.js?v=3";
+import { PLACES, REGIONS, ROUTES } from "./map-data.js?v=5";
+// خط الساحل (١٠٥ ك.ب) وطبقة المدينتين تُحمَّلان فقط عند فتح الخريطة؛ أسماء الأماكن وروابطها لا تحتاجهما
+const GEO = { L0: 24, A1: 40, S: 40, C: 0.92050, W: 1326, H: 1320 };   // نسخة من map-geo.js
+let LAND = "", COAST = "", cityLayer = () => "", CITY_DEFS = "", loading = null;
+export const ready = () => !!LAND;
+export const load = () => loading || (loading = Promise.all([import("./map-geo.js?v=2"), import("./map-city.js?v=4")]).then(([g, c]) => { LAND = g.LAND; COAST = g.COAST; cityLayer = c.cityLayer; CITY_DEFS = c.CITY_DEFS; }).catch(e => { loading = null; throw e; }));
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const norm = t => String(t || "").replace(/[ً-ْٰـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").trim();
@@ -58,7 +61,8 @@ export function card(id, epTitle, mini) {
   const isR = !!RT[id], kd = isR ? ["طريق", "#C9A65E"] : KIND[x.k];
   const src = x.s === "sh" ? `صحيح${x.r ? " · " + esc(x.r) : ""}` : "ابن هشام";
   const enter = id === "makka" || id === "madina" ? `<button class="btn tfull" type="button" data-min="${id}">ادخل ${esc(x.n)} وشاهد معالمها</button>` : "";
-  const eps = (x.e || []).map(e => `<button class="tc" type="button" data-ep="${e}" style="--cc:#C9A65E">${esc(epTitle(e) || e)}</button>`).join("");
+  // حلقات لم تُنشر بعد: تظهر مقفلة بلا رابط
+  const eps = (x.e || []).map(e => { const i = epTitle(e); if (!i) return ""; return i.open ? `<button class="tc" type="button" data-ep="${e}" style="--cc:#C9A65E">${esc(i.t)}</button>` : `<span class="tc lk" style="--cc:#3B352E">${esc(i.t)} <small>· قريباً</small></span>`; }).join("");
   const rts = isR ? "" : Object.values(RT).filter(r => near(r, x)).map(r => `<button class="tc" type="button" data-mr="${r.id}" style="--cc:#C9A65E">${esc(r.n)}</button>`).join("");
   const stops = isR ? Object.values(PL).filter(p => near(x, p)).map(p => `<button class="tc" type="button" data-mp="${p.id}" style="--cc:${KIND[p.k][1]}">${esc(p.n)}</button>`).join("") : "";
   return `<div class="tsh-h"><span class="tdot" style="--cc:${kd[1]}"></span><div><h3>${esc(x.n)}</h3>${x.alt ? `<small>${esc(x.alt)}</small>` : ""}</div><button class="ib tx" type="button" aria-label="إغلاق">✕</button></div>
@@ -90,7 +94,7 @@ export function mount(el, { onSelect } = {}) {
       : p.k === "battle" ? `<rect class="mk" x="-4.6" y="-4.6" width="9.2" height="9.2" transform="rotate(45)"/>`
       : p.k === "mount" ? `<path class="mk" d="M-6,4L0,-6L6,4Z"/>`
       : p.k === "area" ? `` : p.k === "house" ? `<path class="mk" d="M-4.5,4.5V-1L0,-5L4.5,-1V4.5Z"/>` : `<circle class="mk" r="${p.k === "city" ? 5.5 : 3.8}"/>`;
-    h += `<g class="pm z${p.z} k-${p.k}" data-id="${p.id}" data-x="${p.x}" data-y="${p.y}" data-z="${p.z}"><circle class="hit" r="${p.k === "area" ? 20 : 17}"/><circle class="ring" r="11"/>${mk}</g>`;
+    h += `<g class="pm z${p.z} k-${p.k}" data-id="${p.id}" role="button" tabindex="0" aria-label="${esc(p.n + "، " + KIND[p.k][0])}" data-x="${p.x}" data-y="${p.y}" data-z="${p.z}"><circle class="hit" r="${p.k === "area" ? 20 : 17}"/><circle class="ring" r="11"/>${mk}</g>`;
     lab += `<g class="plb z${p.z} k-${p.k}" data-lid="${p.id}" data-x="${p.x}" data-y="${p.y}" data-z="${p.z}"><text x="${LX[p.k] ?? 10}" dy="${TOP[p.k] ? -TOP[p.k] : 5}">${esc(p.n)}</text></g>`;
   }
   h += `</g><g class="plt">${lab}`;
@@ -151,14 +155,20 @@ export function mount(el, { onSelect } = {}) {
   };
   const r0 = svg.getBoundingClientRect();
   // تكبير البداية: الجزيرة العربية كاملة
-  const [ax, ay] = proj(32, 34), [bx, by] = proj(12, 56);
+  const [ax, ay] = proj(32, r0.width / Math.max(r0.height, 1) > .8 ? 29 : 34), [bx, by] = proj(12, 56);
   const KB = Math.min(r0.width / (bx - ax), r0.height / (by - ay)) || 1;
   const tierOf = v => TIER.filter(t => v >= KB * t).length - 1;
   let obs = null, VW = r0.width, k = KB, tx = 0, ty = 0, raf = 0, sel = null, lastK = 0, lastDK = 0, lastTier = -1, pend = 0, idle = 0;
-  const clampK = v => Math.max(KB * .6, Math.min(KB * 26000, v));
+  const clampK = v => Math.max(KB * .6, r0.width / GEO.W, r0.height / GEO.H, Math.min(KB * 26000, v));
   // الرسم: يُجمع في إطار واحد لكل تحديث شاشة
+  // لا نُظهر ما وراء حدود بيانات الساحل (حواف مستقيمة)
+  const clampT = () => {
+    const r = svg.getBoundingClientRect(), W = GEO.W * k, H = GEO.H * k;
+    tx = W <= r.width ? (r.width - W) / 2 : Math.min(0, Math.max(r.width - W, tx));
+    ty = H <= r.height ? (r.height - H) / 2 : Math.min(0, Math.max(r.height - H, ty));
+  };
   const draw = (final) => {
-    pend = 0;
+    pend = 0; clampT();
     vp.setAttribute("transform", `translate(${tx.toFixed(2)},${ty.toFixed(2)}) scale(${k})`);
     const tier = tierOf(k);
     if (k !== lastK) {
@@ -240,6 +250,7 @@ export function mount(el, { onSelect } = {}) {
     } else if (pts.size === 1) { const [p] = [...pts.values()]; start = { x: p[0], y: p[1], tx, ty, t: svg, moved: true }; }
   };
   svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+  svg.addEventListener("keydown", e => { const g = e.target.closest && e.target.closest("[data-id]"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); select(g.dataset.id); } });
   svg.addEventListener("wheel", e => { e.preventDefault(); const r = svg.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * .0018), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 
   addEventListener("resize", () => { obs = null; });

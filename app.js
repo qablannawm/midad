@@ -7,10 +7,30 @@ if (!DEMO) {
   sb = createClient(C.url, C.key);
 }
 
-import * as T from "./tree.js?v=14";
-import * as M from "./map.js?v=6";
-import { maybeShow as onboarding } from "./onboarding.js?v=3";
+import * as T from "./tree.js?v=15";
+import * as M from "./map.js?v=7";
 const $ = id => document.getElementById(id);
+
+// ===== علامة ﷺ: خط Markazi لا يحويها، فنضعها في عنصر بخطٍّ يحويها حتى لا ينكسر تشكيل ما قبلها =====
+const SAW = "\uFDFA", SVGNS = "http://www.w3.org/2000/svg";
+function sawText(n) {
+  const p = n.parentNode; if (!p || (p.classList && p.classList.contains("saw"))) return;
+  const parts = n.data.split(SAW), f = document.createDocumentFragment();
+  parts.forEach((t, i) => {
+    if (t) f.append(t);
+    if (i < parts.length - 1) { const sp = p.namespaceURI === SVGNS ? document.createElementNS(SVGNS, "tspan") : document.createElement("span"); sp.setAttribute("class", "saw"); sp.textContent = SAW; f.append(sp); }
+  });
+  p.replaceChild(f, n);
+}
+function sawWrap(root) {
+  if (!root) return;
+  if (root.nodeType === 3) { if (root.data.includes(SAW)) sawText(root); return; }
+  if (root.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(root.nodeName)) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.data.includes(SAW) && !/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName) && !(n.parentNode.classList && n.parentNode.classList.contains("saw")) ? 1 : 2 });
+  const L = []; while (w.nextNode()) L.push(w.currentNode); L.forEach(sawText);
+}
+new MutationObserver(ms => { for (const m of ms) for (const a of m.addedNodes) sawWrap(a); }).observe(document.body, { childList: true, subtree: true });
+sawWrap(document.body);
 const AR = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const PARTS = ["قبل النبي ﷺ", "الطفولة والشباب", "البعثة ومكة", "الطريق إلى المدينة", "المدينة وبدر", "سنوات الابتلاء", "الفتح", "السنوات الأخيرة"];
@@ -65,13 +85,17 @@ async function fetchBeats(id) {
 }
 
 // ===== الواجهة =====
-function setMode(m) {
-  mode = m; store.set("mode", m);
-  document.body.classList.toggle("kids", m === "kids");
-  $("mA").classList.toggle("on", m === "adult"); $("mK").classList.toggle("on", m === "kids");
-  route();
+function syncMode() {
+  document.body.classList.toggle("kids", mode === "kids");
+  for (const [b, m] of [["mA", "adult"], ["mK", "kids"]]) { $(b).classList.toggle("on", mode === m); $(b).setAttribute("aria-pressed", mode === m); }
 }
-function setFs(v) { fs = v; store.set("fs2", v); document.documentElement.style.setProperty("--fs", v + "px"); }
+function setMode(m) { mode = m; store.set("mode", m); syncMode(); route(); }
+const FS_MIN = 17, FS_MAX = 29;
+function setFs(v) {
+  fs = Math.max(FS_MIN, Math.min(FS_MAX, v)); store.set("fs2", fs); document.documentElement.style.setProperty("--fs", fs + "px");
+  const a = $("fsm"), b = $("fsp"); if (a) a.disabled = fs <= FS_MIN; if (b) b.disabled = fs >= FS_MAX;
+}
+const fsCtl = () => `<span class="fsz" role="group" aria-label="حجم الخط"><button class="ib" id="fsm" type="button" aria-label="تصغير الخط" ${fs <= FS_MIN ? "disabled" : ""}>أ−</button><button class="ib" id="fsp" type="button" aria-label="تكبير الخط" ${fs >= FS_MAX ? "disabled" : ""}>أ+</button></span>`;
 
 const icon = n => `<svg aria-hidden="true"><use href="#i-${esc(n || "book")}"/></svg>`;
 const paras = t => esc(t).split("\n").map(l => l.trim() === "⸻" ? "<hr>" : l.trim() ? `<p>${l}</p>` : "").join("");
@@ -85,17 +109,18 @@ const ageTxt = e => e.age_a == null ? "" : e.age_a < 0 ? "قبل المولد" :
 
 function timelineHTML() {
   const seen = new Set(store.get("seen", []));
-  const last = store.get("last", null);
   const nums = epNum();
-  const cur = last && EPS.find(e => e.id === last.id);
-  const pubCount = EPS.filter(e => e.published && !e.optional).length;
-  let h = `<div class="tl" aria-label="خطّ السيرة"><div class="tlh"><b>${cur ? "وصلتَ إلى الحلقة " + AR(nums[cur.id] || "") : "ابدأ رحلتك في السيرة"}</b><small>${cur ? esc(ageTxt(cur)) + " · " : ""}أتممتَ ${AR(pathEps().filter(e => doneSet().has(e.id)).length)} من ${AR(pathEps().length)} ${pathEps().length > 2 && pathEps().length < 11 ? "حلقات" : "حلقة"}</small></div><div class="tls" id="tls"><div class="tlr">`;
-  let part = -1;
+  const nx = nextEp(), cur = nx || pathEps().slice(-1)[0] || null;
+  const head = !nx ? (cur ? "أتممتَ كل الحلقات المنشورة" : "ابدأ رحلتك في السيرة") : doneSet().size ? "الحلقة التالية: " + AR(nums[nx.id] || "") : "ابدأ رحلتك في السيرة";
+  let h = `<div class="tl" aria-label="خطّ السيرة"><div class="tlh"><b>${head}</b><small>${cur ? esc(ageTxt(cur)) : ""}</small></div><div class="tls" id="tls"><div class="tlr">`;
+  let part = -1, prevLab = null;
   for (const e of EPS) {
     if (e.part !== part) { part = e.part; h += `<span class="tlp">${esc(PARTS[part] || "")}</span>`; }
     const open = e.published || admin;
     const cls = [open ? "" : "lk", seen.has(e.id) ? "sn" : "", cur && cur.id === e.id ? "cur" : "", e.optional ? "op" : ""].join(" ");
-    h += `<button class="tld ${cls}" ${open ? `data-ep="${e.id}"` : "disabled"} type="button" title="${esc(e.title)}"><i></i><small>${e.age_a == null ? "" : e.age_a < 0 ? "قبل" : AR(e.age_a)}</small></button>`;
+    let lab = e.age_a == null ? "" : e.age_a < 0 ? "قبل المولد" : e.age_a === 0 ? "المولد" : AR(e.age_a);
+    const show = lab !== prevLab; prevLab = lab; if (lab === "قبل المولد") lab = "قبل";
+    h += `<button class="tld ${cls}" ${open ? `data-ep="${e.id}"` : "disabled"} type="button" title="${esc(e.title)}" aria-label="${esc((e.optional ? "حلقة إضافية" : "الحلقة " + AR(nums[e.id])) + ": " + e.title)}"><i></i><small>${show ? lab : "&nbsp;"}</small></button>`;
   }
   return h + `</div></div></div>`;
 }
@@ -129,23 +154,28 @@ function jModal(html) {
   m.innerHTML = `<div class="jbox">${html}</div>`; m.classList.add("on");
 }
 function jClose() { const m = $("jm"); if (m) m.classList.remove("on"); }
+const JX = `<button class="ib jx" type="button" data-jx aria-label="إغلاق">✕</button>`;
+const ORN = `<div class="jcel"><svg aria-hidden="true"><use href="#i-orn"/></svg></div>`;
 function softPrompt(e) {
   const nx = nextEp(), nums = epNum();
-  jModal(`<div class="jlk"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></div><h3>لم تصل لهذه الحلقة بعد</h3>
+  jModal(`${JX}<div class="jlk"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></div><h3>لم تصل لهذه الحلقة بعد</h3>
   <p>رحلتك الآن عند الحلقة ${AR(nums[nx.id])}: ${esc(nx.title)}</p>
-  <button class="btn on" type="button" data-jgo="${nx.id}">ابدأ من حيث توقفت</button>
+  <button class="btn on" type="button" data-jgo="${nx.id}">انتقل إلى الحلقة ${AR(nums[nx.id])}</button>
   <button class="btn" type="button" data-jgo="${e.id}">اقرأها على أي حال</button>`);
 }
 function finishEp(id) {
   markDone(id);
   const nx = nextEp(), nums = epNum();
-  if (nx) return jModal(`<div class="jcel">🎉</div><h3>أحسنت! أتممتَ الحلقة</h3><p>الحلقة التالية في رحلتك</p>
+  const pl = Object.values(M.PL).find(p => (p.e || []).includes(id));
+  const explore = `<div class="row2">${pl ? `<a class="btn" href="#map:${pl.id}"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg> مواضع الحلقة على الخريطة</a>` : ""}<a class="btn" href="#tree"><svg class="ic" aria-hidden="true"><use href="#i-tree"/></svg> شجرة الأنساب</a></div>`;
+  if (nx) return jModal(`${JX}${ORN}<h3>أحسنت! أتممتَ الحلقة</h3><p>الحلقة التالية في رحلتك</p>
     <button class="cont" type="button" data-jgo="${nx.id}"><span class="n"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span><b>الحلقة ${AR(nums[nx.id])} · ${esc(nx.title)}</b><small>${esc(nx.when_txt || "")}</small></span></button>
     <button class="btn" type="button" data-jgo="">العودة للرئيسية</button>`);
   const up = upcomingEp();
-  jModal(`<div class="jcel">🌙</div><h3>أحسنت! وصلتَ لآخر حلقة منشورة</h3>
+  jModal(`${JX}${ORN}<h3>أحسنت! وصلتَ لآخر حلقة منشورة</h3>
     <p>${up ? "الحلقة التالية: <b>" + esc(up.title) + "</b> تُنشر قريباً" : "أتممتَ السيرة كلها، جزاك الله خيراً"}</p>
-    ${pushBox().replace("نبّهني بكل حلقة جديدة", "🔔 نبّهني عند النشر")}
+    <p style="margin-bottom:6px">إلى أن تُنشر، استكشف أماكن الحلقة وأشخاصها:</p>${explore}
+    ${pushBox().replace("نبّهني بكل حلقة جديدة", "نبّهني عند النشر")}
     <button class="btn" type="button" data-jgo="">العودة للرئيسية</button>`);
 }
 
@@ -173,48 +203,87 @@ function renderHome() {
 }
 
 // فهرس بحث في نصوص كل الحلقات المنشورة (يُجلب مرة عند أول بحث)
-let SIDX = null, SIDXING = false;
+let SIDX = null, SIDXING = false, UPX = false, HLQ = "";
 async function loadSearchIndex() {
   if (SIDX || SIDXING) return; SIDXING = true;
   try {
     let rows;
     const ids = EPS.filter(e => e.published || admin).map(e => e.id);
     if (DEMO) rows = (await loadSeed()).beats.filter(b => ids.includes(b.episode_id));
-    else { const { data, error } = await sb.from("beats").select("episode_id,title,body,kid_title,kid_body").in("episode_id", ids); if (error) throw error; rows = data; }
-    SIDX = {}; for (const b of rows) SIDX[b.episode_id] = (SIDX[b.episode_id] || "") + " " + [b.title, b.body, b.kid_title, b.kid_body].join(" ");
+    else { const { data, error } = await sb.from("beats").select("episode_id,idx,title,body,kid_title,kid_body").in("episode_id", ids); if (error) throw error; rows = data; }
+    SIDX = {}; for (const b of rows) (SIDX[b.episode_id] = SIDX[b.episode_id] || []).push(b);
     if (Q.trim()) renderList();
   } catch { } finally { SIDXING = false; }
 }
-function beatText(id) { if (SIDX && SIDX[id]) return SIDX[id]; return store.get("beats:" + id, []).map(b => [b.title, b.body, b.kid_title, b.kid_body].join(" ")).join(" "); }
+const beatsOf = id => (SIDX && SIDX[id]) || store.get("beats:" + id, []);
+// يبحث عن الكلمة متجاهلاً التشكيل والهمزات، ويعيد موضعها في النص الأصلي
+function findN(text, q) {
+  text = String(text || ""); if (!q) return null;
+  let n = "", map = [];
+  for (let i = 0; i < text.length; i++) { const c = norm(text[i]); for (const ch of c) { n += ch; map.push(i); } }
+  const k = n.indexOf(q); if (k < 0) return null;
+  return [map[k], map[k + q.length - 1] + 1];
+}
+function hitIn(e, q) {
+  const kids = mode === "kids";
+  for (const b of beatsOf(e.id)) {
+    const fields = kids ? [b.kid_title, b.kid_body, b.title, b.body] : [b.title, b.body];
+    for (const f of fields) { const r = findN(f, q); if (r) return { b, f: String(f), r }; }
+  }
+  return null;
+}
+function snippet(h) {
+  const t = h.f.replace(/\s+/g, " "), r = findN(t, HLQn());
+  if (!r) return "";
+  const s0 = Math.max(0, r[0] - 38), s1 = Math.min(t.length, r[1] + 46);
+  return `<span class="snip"><i>${esc((mode === "kids" ? h.b.kid_title : "") || h.b.title)} · </i>${s0 ? "…" : ""}${esc(t.slice(s0, r[0]))}<mark>${esc(t.slice(r[0], r[1]))}</mark>${esc(t.slice(r[1], s1))}${s1 < t.length ? "…" : ""}</span>`;
+}
+const HLQn = () => norm(Q.trim());
 function renderList() {
   const q = norm(Q.trim());
   const nums = epNum();
+  const hits = {};
   const match = e => {
     if (CAT === "open" && !(e.published || admin)) return false;
     if (CAT === "kids" && !(e.published && e.kids_ready)) return false;
     if (CAT[0] === "p" && e.part !== +CAT.slice(1)) return false;
     if (!q) return true;
-    return norm([e.title, e.hook, e.when_txt, PARTS[e.part], (e.published || admin) ? beatText(e.id) : ""].join(" ")).includes(q);
+    if (norm([e.title, e.hook, e.when_txt, PARTS[e.part]].join(" ")).includes(q)) return true;
+    if (!(e.published || admin)) return false;
+    const h = hitIn(e, q); if (h) { hits[e.id] = h; return true; }
+    return false;
   };
   const list = EPS.filter(match);
   const seen = new Set(store.get("seen", []));
   const lastId = (store.get("last", null) || {}).id;
   const reachIdx = Math.max(-1, ...EPS.map((e, i) => (seen.has(e.id) || e.id === lastId) ? i : -1));
+  if (!list.length) { $("list").innerHTML = q ? emptySearch() : `<p class="empty">لا توجد حلقات هنا بعد.</p>`; return; }
+  // الحلقات غير المنشورة: صفوف مدمجة، وتُطوى بعد أولها إلا عند البحث أو التصفية
+  const closed = list.filter(e => !(e.published || admin));
+  const fold = !q && CAT !== "open" && !UPX && closed.length > 1;
+  const hidden = fold ? new Set(closed.slice(1).map(e => e.id)) : new Set();
   let h = `<div class="life" id="life">`;
   let part = -1;
   for (const e of list) {
+    if (hidden.has(e.id)) continue;
     if (e.part !== part) { part = e.part; h += `<div class="part">${esc(PARTS[part] || "")}</div>`; }
     const open = e.published || admin;
-    const tag = admin && !e.published ? "مسودة" : mode === "kids" && e.published && !e.kids_ready ? "للكبار الآن" : "";
+    const label = `${e.optional ? "حلقة إضافية" : "الحلقة " + AR(nums[e.id])} · ${esc(e.title)}`;
+    if (!open) {
+      h += `<div class="uprow"><span class="age">${ageChip(e)}</span><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span class="t">${label}</span><small>تُنشر قريباً</small></div>`;
+      if (fold && e === closed[0]) h += `<button class="upmore" type="button" id="upx">+${AR(closed.length - 1)} حلقة قادمة <span aria-hidden="true">⌄</span></button>`;
+      continue;
+    }
+    const tag = admin && !e.published ? "مسودة" : mode === "kids" && e.published && !e.kids_ready ? "للكبار فقط الآن" : "";
     const ahead = EPS.indexOf(e) > reachIdx;
-    const soft = isSoft(e), done = doneSet().has(e.id);
-    h += `<button class="card ${open ? "" : "locked"} ${soft ? "soft" : ""} ${done ? "done" : ""} ${ahead ? "ahead" : "reached"} ${e.optional ? "opt" : ""}" ${open ? `data-ep="${e.id}"` : "disabled"} ${soft ? "data-soft" : ""} type="button">
+    const soft = isSoft(e), done = doneSet().has(e.id), hit = hits[e.id];
+    h += `<button class="card ${soft ? "soft" : ""} ${done ? "done" : ""} ${ahead ? "ahead" : "reached"} ${e.optional ? "opt" : ""}" data-ep="${e.id}" ${hit ? `data-b="${hit.b.idx}" data-hl="1"` : ""} ${soft && !hit ? "data-soft" : ""} type="button">
       <span class="age">${ageChip(e)}</span>
-      <span class="cimg">${`<img src="${cover(e)}" alt="" loading="lazy" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">`}<span class="ph">${open && !soft ? "" : `<svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>`}</span>${done ? `<span class="dn">✓</span>` : ""}</span>
-      <span class="ctx"><b>${e.optional ? "حلقة إضافية" : "الحلقة " + AR(nums[e.id])} · ${esc(e.title)}</b>
-      <small>${!open ? "تُنشر قريباً" : soft ? "لم تصل إليها بعد" : esc(e.when_txt)}</small>${tag ? `<em>${tag}</em>` : ""}</span></button>`;
+      <span class="cimg">${`<img src="${cover(e)}" alt="" loading="lazy" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">`}<span class="ph">${!soft ? "" : `<svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>`}</span>${done ? `<span class="dn">✓</span>` : ""}</span>
+      <span class="ctx"><b>${label}</b>
+      <small>${soft ? "لم تصل إليها بعد" : esc(e.when_txt)}</small>${tag ? `<em>${tag}</em>` : ""}${hit ? snippet(hit) : ""}</span></button>`;
   }
-  if (!list.length) h += `<p class="empty">لا توجد نتائج. جرّب كلمة أخرى.</p>`;
+  if (UPX && !q && closed.length > 1) h += `<button class="upmore" type="button" id="upx">إخفاء الحلقات القادمة <span aria-hidden="true">⌃</span></button>`;
   $("list").innerHTML = h + `</div>`;
   requestAnimationFrame(() => {
     const life = $("life"); if (!life) return;
@@ -222,35 +291,75 @@ function renderList() {
     life.style.setProperty("--fill", r ? (r.offsetTop + 40) + "px" : "0px");
   });
 }
+function emptySearch() {
+  const raw = Q.trim();
+  const ppl = T.search(raw).filter(x => !T.isAnchor(x.id)).slice(0, 4), pls = M.search(raw).filter(x => M.PL[x.id]).slice(0, 4);
+  const sug = [...ppl.map(x => `<button class="tc" type="button" data-tp="${x.id}" style="--cc:${(T.CLANS[x.c] || [])[1]}">${esc(x.n)}</button>`), ...pls.map(x => `<button class="tc" type="button" data-pl="${x.id}" style="--cc:${M.KIND[x.k][1]}">${esc(x.n)}</button>`)].join("");
+  return `<div class="sempty"><b>لم نجد «${esc(raw)}» في الحلقات المنشورة</b>${sug ? `<div class="sugh">لكن وجدناه في شجرة الأنساب والخريطة:</div><div class="sugg">${sug}</div>` : `جرّب اسماً أقصر أو كلمة أخرى، أو ابحث في <a class="pn" href="#tree">شجرة الأنساب</a> و<a class="pn pl" href="#map">الخريطة</a>.`}</div>`;
+}
 document.addEventListener("input", ev => { if (ev.target.id === "q") { Q = ev.target.value; if (Q.trim()) loadSearchIndex(); renderList(); } });
 
+const SKEL = `<div class="skel"><i style="height:30px;width:60%"></i><i style="height:18px;width:40%"></i><i style="height:64px"></i><i style="height:220px"></i><p class="empty sr">جارٍ التحميل…</p></div>`;
 async function renderEpisode(id, focus) {
   const e = EPS.find(x => x.id === id);
   if (!e || !(e.published || admin)) { location.hash = ""; return; }
-  $("app").innerHTML = `<p class="empty">جارٍ التحميل…</p>`;
+  $("app").innerHTML = SKEL;
   const beats = await fetchBeats(id);
   const kids = mode === "kids";
   const list = kids ? beats.filter(b => b.kid_body || admin) : beats;
-  let h = `<button class="back" id="bk" type="button">→ كل الحلقات</button>
-  <h2 class="eh">${esc(e.title)}</h2><div class="when">${esc(e.when_txt)}</div>
+  const yt = /^https:\/\//.test(e.yt || "") ? `<a class="btn yt" href="${esc(e.yt)}" target="_blank" rel="noopener" ${kids ? "data-gate" : ""}><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> شاهد الحلقة</a>` : "";
+  let h = `<h2 class="eh">${esc(e.title)}</h2><div class="when">${esc(e.when_txt)}</div>
   ${kids ? "" : `<p class="hook">${esc(e.hook)}</p>`}
-  <div class="acts">${/^https:\/\//.test(e.yt || "") ? `<a class="btn yt" href="${esc(e.yt)}" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> شاهد الحلقة</a>` : ""}</div>`;
+  <div class="acts">${kids && !list.length ? "" : yt}${list.length ? fsCtl() : ""}</div>`;
   if (admin) h += `<div class="adm"><b>إعدادات الحلقة</b>
     <div class="row"><button class="btn ${e.published ? "on" : ""}" id="pub" type="button">${e.published ? "✓ منشورة" : "انشر الحلقة"}</button>
     ${e.published ? `<button class="btn" id="ntf" type="button">📣 أرسل تنبيهاً للمتابعين</button>` : ""}
     <button class="btn ${e.kids_ready ? "on" : ""}" id="kr" type="button">${e.kids_ready ? "✓ نسخة الأطفال جاهزة" : "نسخة الأطفال غير جاهزة"}</button></div>
     <label>رابط يوتيوب</label><input id="yt" type="url" value="${esc(e.yt)}"><div class="row"><button class="btn" id="ytS" type="button">حفظ الرابط</button></div></div>`;
-  if (kids && !list.length) h += `<div class="empty"><div class="lock"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></div>نسخة الأطفال لهذه الحلقة قادمة قريباً</div>`;
+  if (kids && !list.length) h += `<div class="empty"><div class="lock"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></div>النسخة المصوّرة للأطفال من هذه الحلقة لم تجهز بعد.<br><button class="btn on kad" type="button" id="toAdult">اقرأها بنسخة الكبار</button></div>`;
   if (kids && list.length) h += kidsPager(list);
-  else h += list.map(b => beatHTML(b, kids)).join("");
+  else { let prev = {}; h += list.map((b, i) => { const x = beatHTML(b, kids, prev, list[i + 1]); prev = b; return x; }).join(""); }
   if (list.length) { const dn = doneSet().has(id); h += `<div class="fin"><button class="btn ${dn ? "" : "on"}" id="fin" type="button">${dn ? "✓ أتممتَ هذه الحلقة" : "أتممتُ الحلقة ✓"}</button></div>`; }
   $("app").innerHTML = h;
   if (kids) bindPager();
   store.set("last", { id, b: focus ?? 0 });
   { const seen = store.get("seen", []); if (!seen.includes(id)) { seen.push(id); store.set("seen", seen); } }
-  if (focus != null) { const d = document.querySelector(`[data-i="${focus}"]`); if (d) { if (d.tagName === "DETAILS") { d.open = true; d.scrollIntoView({ block: "start" }); } else d.scrollIntoView({ block: "nearest", inline: "start" }); } }
-  else scrollTo(0, 0);
+  const hq = HLQ; HLQ = "";
+  if (focus != null) {
+    const d = document.querySelector(`[data-i="${focus}"]`);
+    if (d) {
+      const m = hq ? markIn(d.querySelector(".body") || d, hq) : null;
+      if (d.tagName === "DETAILS") { d.open = true; if (m) m.scrollIntoView({ block: "center" }); else { d.scrollIntoView({ block: "start" }); scrollBy(0, -(hh() + 8)); } }
+      else { d.scrollIntoView({ block: "nearest", inline: "start" }); if (m) setTimeout(() => m.scrollIntoView({ block: "center" }), 350); }
+    }
+  } else { const d = document.querySelector("details.beat"); if (d) d.open = true; scrollTo(0, 0); }
+  readProg();
 }
+const hh = () => document.querySelector("header").offsetHeight;
+// تظليل كلمة البحث داخل الفقرة
+function markIn(el, q) {
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let first = null;
+  const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+  for (const n of nodes) {
+    const r = findN(n.data, q); if (!r) continue;
+    const mk = document.createElement("mark"); const mid = n.splitText(r[0]); mid.splitText(r[1] - r[0]);
+    mid.parentNode.replaceChild(mk, mid); mk.append(mid); if (!first) first = mk;
+  }
+  return first;
+}
+// شريط تقدّم القراءة (داخل الحلقة فقط)
+function readProg() {
+  const id = location.hash.slice(1).split(":")[0];
+  const on = !!id && !document.body.classList.contains("treepage") && id !== "admin";
+  document.body.classList.toggle("inep", on);
+  const bar = document.querySelector("#rprog i"); if (!bar || !on) return;
+  const max = document.documentElement.scrollHeight - innerHeight;
+  bar.style.width = (max > 0 ? Math.min(100, scrollY / max * 100) : 0) + "%";
+}
+addEventListener("scroll", () => {
+  readProg();
+  const tl = document.querySelector(".tl"); if (tl) tl.classList.toggle("mini", scrollY > 30);
+}, { passive: true });
 
 function kidsPager(list) {
   return `<div class="book" id="book">${list.map((b, i) => `<section class="page" data-i="${b.idx}">
@@ -258,7 +367,7 @@ function kidsPager(list) {
     <h3>${esc(b.kid_title || b.title)}</h3><div class="body">${M.linkify(T.linkify(paras(b.kid_body)))}</div>
     ${admin ? `<div class="adm"><button class="btn" type="button" data-edit="${b.idx}">✎ تعديل</button><div class="edbox" id="ed${b.idx}"></div></div>` : ""}
   </section>`).join("")}</div>
-  <div class="pnav"><button class="btn" id="pv" type="button" aria-label="السابق">→ السابق</button><span class="dots" id="dots">${list.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</span><button class="btn" id="nx" type="button" aria-label="التالي">التالي ←</button></div>`;
+  <div class="pnav"><button class="btn" id="pv" type="button" aria-label="الصفحة السابقة">→ السابق</button><span class="dots" id="dots" role="group" aria-label="الصفحات">${list.map((_, i) => `<button type="button" class="${i ? "" : "on"}" data-pg="${i}" aria-label="صفحة ${AR(i + 1)}" ${i ? "" : `aria-current="true"`}><i></i></button>`).join("")}</span><button class="btn" id="nx" type="button" aria-label="الصفحة التالية">التالي ←</button></div>`;
 }
 function bindPager() {
   const bk = $("book"); if (!bk) return;
@@ -266,24 +375,30 @@ function bindPager() {
   const cur = () => Math.round(Math.abs(bk.scrollLeft) / bk.clientWidth);
   const rtl = getComputedStyle(bk).direction === "rtl";
   const go = i => { i = Math.max(0, Math.min(pages.length - 1, i)); bk.scrollTo({ left: (rtl ? -1 : 1) * i * bk.clientWidth, behavior: "smooth" }); scrollTo({ top: bk.offsetTop - 70, behavior: "smooth" }); };
-  bk.addEventListener("scroll", () => { const i = cur(); dots.forEach((d, k) => d.classList.toggle("on", k === i)); const id = location.hash.slice(1).split(":")[0]; store.set("last", { id, b: +pages[i].dataset.i }); }, { passive: true });
+  bk.addEventListener("scroll", () => { const i = cur(); dots.forEach((d, k) => { d.classList.toggle("on", k === i); if (k === i) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); }); const id = location.hash.slice(1).split(":")[0]; store.set("last", { id, b: +pages[i].dataset.i }); }, { passive: true });
   $("nx").onclick = () => go(cur() + 1); $("pv").onclick = () => go(cur() - 1);
+  dots.forEach((d, k) => d.onclick = () => go(k));
 }
 
-function beatHTML(b, kids) {
+const QLAB = { sh: "نصّ الحديث الصحيح", po: "من الشعر كما رواه ابن هشام" };
+function beatHTML(b, kids, prev = {}, next) {
   const title = kids ? (b.kid_title || b.title) : b.title;
   let body;
   if (kids) {
     body = (b.kid_image ? `<img class="kimg" src="${esc(b.kid_image)}" alt="" loading="lazy" onerror="if(!this.dataset.r&&!/^http/.test(this.getAttribute('src'))){this.dataset.r=1;this.src='https://qablannawm.github.io/midad/'+this.getAttribute('src')}else{this.remove()}">` : `<div class="kph">${icon(b.icon)}</div>`) + M.linkify(T.linkify(paras(b.kid_body)));
   } else {
     body = M.linkify(T.linkify(paras(b.body))) +
-      (b.quote ? `<div class="q">«${esc(b.quote)}»</div>` : "") +
+      (b.quote ? `<div class="qlab">${QLAB[b.src] || "نصّ ابن هشام"}</div><div class="q">«${esc(b.quote)}»</div>` : "") +
       (b.ref ? `<div class="ref">${esc(b.ref)}</div>` : "") +
       (b.words && b.words.length ? `<div class="words"><h4>كلمات من القصة</h4>${b.words.map(w => `<div><b>${esc(w[0])}</b>: ${esc(w[1])}</div>`).join("")}</div>` : "");
   }
-  const chips = kids ? "" : `<div class="chips">${b.src && b.src !== "cx" ? `<span class="chip s-${esc(b.src)}">${SRC[b.src] || ""}</span>` : ""}${b.age ? `<span class="chip">${esc(b.age)}</span>` : ""}</div>`;
+  // الشارات تظهر فقط حين تختلف عن الفقرة السابقة
+  const srcChip = b.src && b.src !== "cx" && b.src !== prev.src ? `<span class="chip s-${esc(b.src)}">${SRC[b.src] || ""}</span>` : "";
+  const ageC = b.age && b.age !== prev.age ? `<span class="chip">${esc(b.age)}</span>` : "";
+  const chips = kids || !(srcChip || ageC) ? "" : `<div class="chips">${srcChip}${ageC}</div>`;
   const ed = admin ? `<div class="adm"><button class="btn" type="button" data-edit="${b.idx}">✎ تعديل هذا الموضوع</button><div class="edbox" id="ed${b.idx}"></div></div>` : "";
-  return `<details class="beat" data-i="${b.idx}"><summary class="bs"><span class="ico">${icon(b.icon)}</span><span class="bt"><h3>${esc(title)}</h3>${chips}</span><span class="chev">⌄</span></summary><div class="body">${body}${ed}</div></details>`;
+  const nb = next ? `<button class="nextb" type="button" data-nextb="${next.idx}">الفقرة التالية: ${esc(kids ? (next.kid_title || next.title) : next.title)} <span aria-hidden="true">↓</span></button>` : "";
+  return `<details class="beat" data-i="${b.idx}"><summary class="bs"><span class="ico">${icon(b.icon)}</span><span class="bt"><h3>${esc(title)}</h3>${chips}</span><span class="chev">⌄</span></summary><div class="body">${body}${ed}${nb}</div></details>`;
 }
 
 function editorHTML(b) {
@@ -296,12 +411,25 @@ function editorHTML(b) {
   <div class="row"><button class="btn on" type="button" data-save="${b.idx}">حفظ</button></div>`;
 }
 
+// ===== حارس الوالدين: لا يُفتح يوتيوب من نسخة الأطفال إلا بعد سؤال حسابي =====
+let GATE = "";
+function parentGate(url) {
+  GATE = url;
+  const a = 3 + Math.floor(Math.random() * 6), b = 4 + Math.floor(Math.random() * 5), ans = a + b;
+  const opts = [...new Set([ans, ans + 1, ans - 2, ans + 3])].sort(() => Math.random() - .5);
+  jModal(`${JX}<div class="jlk"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></div><h3>للوالدين</h3>
+  <p>سيُفتح يوتيوب خارج التطبيق. كم حاصل ${AR(a)} + ${AR(b)}؟</p>
+  <div class="pg">${opts.map(o => `<button type="button" data-pgv="${o === ans ? 1 : 0}">${AR(o)}</button>`).join("")}</div>`);
+}
+function showErr() { $("app").innerHTML = `<div class="err"><div class="lock"><svg class="ic" aria-hidden="true"><use href="#i-wind"/></svg></div>تعذّر الاتصال. تأكد من الإنترنت.<br><button class="btn on" id="retry" type="button">أعد المحاولة</button></div>`; }
+
 // ===== التنقّل =====
 function route() {
   const [id, b] = location.hash.slice(1).split(":");
   closeSheet(); jClose();
   document.body.classList.toggle("treepage", id === "tree" || id === "tribes" || id === "map");
   TREE = MAP = null;
+  readProg();
   if (id === "tree" || id === "tribes") return renderTree(b, id === "tribes");
   if (id === "map") return renderMap(b);
   if (id === "admin") { if (STORE_APP) { location.hash = ""; return renderHome(); } return renderLogin(); }
@@ -332,15 +460,30 @@ document.addEventListener("click", async ev => {
   const t = ev.target;
   const jg = t.closest("[data-jgo]");
   if (jg) { jClose(); location.hash = jg.dataset.jgo; if (!jg.dataset.jgo) route(); return; }
-  if (t.closest("#jm") && !t.closest(".jbox")) return jClose();
+  if (t.closest("[data-jx]") || (t.closest("#jm") && !t.closest(".jbox"))) return jClose();
+  if (t.closest("#jm a[href]")) { jClose(); return; }
+  const pgv = t.closest("[data-pgv]");
+  if (pgv) { const ok = pgv.dataset.pgv === "1"; jClose(); if (ok) window.open(GATE, "_blank", "noopener"); else toast("الإجابة غير صحيحة"); return; }
+  const gt = t.closest("a[data-gate]");
+  if (gt) { ev.preventDefault(); return parentGate(gt.href); }
+  if (t.closest("#upx")) { UPX = !UPX; renderList(); return; }
+  if (t.closest("#retry")) { $("app").innerHTML = SKEL; try { await fetchEpisodes(); route(); } catch { showErr(); } return; }
+  if (t.closest("#toAdult")) return setMode("adult");
+  const nb = t.closest("[data-nextb]");
+  if (nb) {
+    const cur = nb.closest("details"), nxt = document.querySelector(`details.beat[data-i="${nb.dataset.nextb}"]`);
+    if (nxt) { if (cur) cur.open = false; nxt.open = true; requestAnimationFrame(() => { scrollTo({ top: nxt.getBoundingClientRect().top + scrollY - hh() - 6, behavior: "smooth" }); }); }
+    return;
+  }
   if (t.closest("#fin")) return finishEp(location.hash.slice(1).split(":")[0]);
   const ep = t.closest("[data-ep]");
   if (ep && ep.hasAttribute("data-soft")) { const e = EPS.find(x => x.id === ep.dataset.ep); if (e && isSoft(e)) return softPrompt(e); }
-  if (ep) { location.hash = ep.dataset.ep + (ep.dataset.b ? ":" + ep.dataset.b : ""); return; }
-  if (t.closest("#home") || t.closest("#bk")) { location.hash = ""; return; }
+  if (ep) { HLQ = ep.dataset.hl ? norm(Q.trim()) : ""; location.hash = ep.dataset.ep + (ep.dataset.b ? ":" + ep.dataset.b : ""); return; }
+  if (t.closest("#home") || t.closest("#bk") || t.closest("#hb")) { location.hash = ""; return; }
   if (t.closest("#mA")) return setMode("adult");
   if (t.closest("#mK")) return setMode("kids");
-  if (t.closest("#fs")) { setFs(fs >= 27 ? 19 : fs + 2); toast("حجم الخط " + AR(fs)); return; }
+  const fz = t.closest("#fsm,#fsp");
+  if (fz) { setFs(fs + (fz.id === "fsp" ? 2 : -2)); toast("حجم الخط " + AR(fs) + (fs >= FS_MAX ? " · الأكبر" : fs <= FS_MIN ? " · الأصغر" : "")); return; }
 
   // المشرف
   if (t.closest("#lg")) {
@@ -460,28 +603,32 @@ function renderTree(focus, tribes, box = $("app"), emb = false) {
     <div class="tcv" id="tcv"></div>
     <div class="tzm"><button class="ib" type="button" data-z="1.35" aria-label="تكبير">+</button><button class="ib" type="button" data-z="0.74" aria-label="تصغير">−</button><button class="ib" type="button" id="tpr" aria-label="النبي ﷺ">ﷺ</button><button class="ib" type="button" id="tfit" aria-label="الشجرة كاملة">⤢</button></div>
     <div class="tsrc">${tribes ? "المصدر: سيرة ابن هشام" : emb ? "ابن هشام والأحاديث الصحيحة" : "المصدر: سيرة ابن هشام والأحاديث الصحيحة · الخط المتقطع: بينهما آباء لم يُذكروا"}</div></div>`;
+  const ov = () => emb && $("tcv").insertAdjacentHTML("beforeend", embOv(tribes ? "#tribes" : "#tree", "افتح الشجرة", "max"));
   if (tribes) {
-    TREE = T.mount($("tcv"), { tribes: true, onSelect: showTribe });
+    TREE = T.mount($("tcv"), { tribes: true, onSelect: showTribe }); ov();
     if (focus && T.TN[focus]) { TREE.select(focus, { y: .32, now: true, k: .85 }); showTribe(focus); }
-    else TREE.focus("t_quraysh", .46, .3, true);
+    else TREE.focus("t_quraysh", emb ? .6 : .72, .42, true);
     return;
   }
-  TREE = T.mount($("tcv"), { onSelect: id => showSheet(id, false) });
+  TREE = T.mount($("tcv"), { onSelect: id => showSheet(id, false) }); ov();
   if (focus && T.N[focus]) TREE.select(focus, { y: .32, now: true, k: .95 });
-  else TREE.focus("muhammad", .6, .3, true);
+  else TREE.focus("muhammad", emb ? .7 : .9, .45, true);
 }
+const epInfo = id => { const e = EPS.find(x => x.id === id); return e ? { t: e.title, open: !!(e.published || admin) } : null; };
+const embOv = (href, txt, ic) => `<a class="embov" href="${href}" aria-label="${txt}"><span><svg class="ic" aria-hidden="true"><use href="#i-${ic}"/></svg>${txt}</span></a>`;
 function showPlace(id) {
   const sh = sheetEls();
-  sh.innerHTML = M.card(id, e => (EPS.find(x => x.id === e) || {}).title); sh.classList.add("intree", "on"); $("tbd").classList.remove("on"); sh.scrollTop = 0; embTop();
+  sh.innerHTML = M.card(id, epInfo); sh.classList.add("intree", "on"); $("tbd").classList.remove("on"); sh.scrollTop = 0; embTop();
 }
 function showPlaceMini(id) {
   const sh = sheetEls();
-  sh.innerHTML = M.card(id, e => (EPS.find(x => x.id === e) || {}).title, true);
+  sh.innerHTML = M.card(id, epInfo, true);
   sh.classList.remove("intree"); sh.classList.add("on"); $("tbd").classList.add("on"); sh.scrollTop = 0;
-  requestAnimationFrame(() => { const m = M.mount($("pmini")); m.select(id, { now: true, silent: true, y: .5 }); });
+  M.load().then(() => requestAnimationFrame(() => { if (!$("pmini")) return; const m = M.mount($("pmini")); m.select(id, { now: true, silent: true, y: .5 }); }));
 }
-function renderMap(focus, box = $("app"), emb = false) {
+async function renderMap(focus, box = $("app"), emb = false) {
   TREE = null;
+  if (!M.ready()) { box.innerHTML = `<div class="tpage ${emb ? "inemb" : ""}"><div class="skel" style="padding:16px"><i style="height:100%;min-height:200px"></i></div></div>`; await M.load(); if (!box.isConnected || (emb ? EMB !== "map" : location.hash.slice(1).split(":")[0] !== "map")) return; }
   box.innerHTML = `<div class="tpage mpage ${emb ? "inemb" : ""}">
     ${emb ? "" : `<div class="tbar"><button class="back" id="bk" type="button">→ رجوع</button>
       <div class="srch"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="mq" type="search" placeholder="ابحث عن مكان أو رحلة…" autocomplete="off"></div></div>
@@ -491,6 +638,7 @@ function renderMap(focus, box = $("app"), emb = false) {
     <div class="tzm"><button class="ib" type="button" data-mz="1.5" aria-label="تكبير">+</button><button class="ib" type="button" data-mz="0.67" aria-label="تصغير">−</button><button class="ib" type="button" id="mmk" aria-label="مكة">⌂</button><button class="ib" type="button" id="mfit" aria-label="الخريطة كاملة">⤢</button></div>
     <div class="tsrc"><span style="color:#E8C46A">●</span> مدينة · <span style="color:#D9826A">◆</span> غزوة · <span style="color:#B8AC96">●</span> موضع · <span style="color:#D9B877">⌂</span> دار · المواقع تقريبية</div></div>`;
   MAP = M.mount($("mcv"), { onSelect: showPlace });
+  if (emb) $("mcv").insertAdjacentHTML("beforeend", embOv("#map", "افتح الخريطة", "max"));
   if (focus && (M.PL[focus] || M.RT[focus])) { MAP.select(focus, { now: true }); showPlace(focus); }
 }
 function openEmb(x) {
@@ -566,7 +714,7 @@ document.addEventListener("input", ev => {
   }
   if (ev.target.id !== "tq") return;
   const tr = T.searchTribes(ev.target.value), r = TMODE ? [] : T.search(ev.target.value);
-  $("tres").innerHTML = tr.map(x => `<button type="button" data-tt="${x.id}"><span class="tdot" style="--cc:${(T.CLANS[x.c] || [])[1]}"></span><b>${esc(x.n)}</b><small>قبيلة · ${esc(x.sub || "")}</small></button>`).join("") + r.filter(x => !T.isAnchor(x.id)).map(x => `<button type="button" data-tp="${x.id}"><span class="tdot" style="--cc:${(T.CLANS[x.c] || [])[1]}"></span><b>${esc(x.n)}</b><small>${esc(T.relation(x.id) || x.t || "")}</small></button>`).join("") || (ev.target.value.trim() ? `<p class="empty" style="padding:14px">لا نتائج</p>` : "");
+  $("tres").innerHTML = r.filter(x => !T.isAnchor(x.id)).map(x => `<button type="button" data-tp="${x.id}"><span class="tdot" style="--cc:${(T.CLANS[x.c] || [])[1]}"></span><b>${esc(x.n)}</b><small>${esc(T.relation(x.id) || x.t || "")}</small></button>`).join("") + tr.map(x => `<button type="button" data-tt="${x.id}"><span class="tdot" style="--cc:${(T.CLANS[x.c] || [])[1]}"></span><b>${esc(x.n)}</b><small>قبيلة · ${esc(x.sub || "")}</small></button>`).join("") || (ev.target.value.trim() ? `<p class="empty" style="padding:14px">لا نتائج</p>` : "");
 });
 
 // ===== اسحب للأسفل للتحديث =====
@@ -652,9 +800,10 @@ if (DEMO) $("demo").innerHTML = `<div class="demo">وضع التجربة: الب
 setFs(fs);
 const setHH = () => document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight + "px");
 setHH(); addEventListener("resize", setHH);
-document.body.classList.toggle("kids", mode === "kids");
-$("mA").classList.toggle("on", mode === "adult"); $("mK").classList.toggle("on", mode === "kids");
-try { await checkAdmin(); await fetchEpisodes(); } catch { $("app").innerHTML = `<p class="empty">تعذّر الاتصال. تأكد من الإنترنت.</p>`; }
-route();
-onboarding();
+syncMode();
+let bootOk = true;
+try { await checkAdmin(); await fetchEpisodes(); } catch { bootOk = false; showErr(); }
+if (bootOk) route();
+// شاشات الترحيب تُحمّل فقط عند أول فتح
+try { if (localStorage.getItem("midad:onb1") !== "1" && !/admin/.test(location.hash)) import("./onboarding.js?v=4").then(o => o.maybeShow(m => { location.hash = "#e1"; if (m !== mode) setMode(m); })); } catch { }
 if (!NATIVE && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
